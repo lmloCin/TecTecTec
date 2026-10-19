@@ -93,7 +93,7 @@ TELA DE JOGO                         RESULTADOS
 | Intervalo entre palavras | ×1,2 | ×1 | ×0,65 |
 | Palavras atiradoras | não | a partir da onda 2 | desde a onda 1, 1,5× mais frequentes |
 | Velocidade dos projéteis | — | ×1 | ×1,4 |
-| Chance de palavra de bônus | 10% | 8% | 6% |
+| Chance de palavra de bônus | 15% | 12% | 9% |
 | Dano (palavra / projétil / erro) | 15 / 8 / 1 | 20 / 10 / 2 | 25 / 15 / 4 |
 
 ## Bônus
