@@ -40,7 +40,7 @@ _Project/
   ScriptableObjects/
     config.js               cores, modos, dificuldades e constantes
     palavras.js             banco de palavras por tamanho
-    bonus.js                definições dos bônus (nome, duração, efeito)
+    bonus.js                definições dos bônus (nome, cor, usos, efeito)
   Scripts/
     main.js                 liga telas, botões, teclado (físico e virtual) e o jogo
     nucleo/                 serviços genéricos
@@ -51,7 +51,7 @@ _Project/
     jogo/
       jogo.js               loop, ondas, digitação, pontuação e render
       sprites.js            desenha a cena (macaco, máquina, papel)
-      bonus.js              ativa, conta o tempo e expira bônus
+      bonus.js              paga o bônus da palavra especial e monta os chips do HUD
     ui/
       menu-macaco.js        animação do macaco no menu
   Sprites/
@@ -81,4 +81,4 @@ Padrões clássicos de programação de jogos (*Game Programming Patterns*, Robe
 
 - [x] **Semana 1**: planejamento e design (regras, pontuação, métricas, tecnologias)
 - [x] **Semana 2**: protótipo das telas, fluxo de navegação, menu, tela de jogo e resultados
-- [ ] Próximas semanas: sorteio de bônus durante a partida (inclusive negativos), textos personalizados, polimento de sons e efeitos
+- [ ] Próximas semanas: bônus negativos, textos personalizados, polimento de sons e efeitos

@@ -68,7 +68,8 @@ TELA DE JOGO                         RESULTADOS
 
 | Regra | Como está hoje |
 |---|---|
-| Mira | A 1ª letra digitada escolhe o alvo (projéteis têm prioridade, depois o mais próximo) |
+| Mira | A 1ª letra digitada escolhe o alvo (projéteis têm prioridade, depois o mais próximo). Palavras já começadas também podem ser retomadas pela próxima letra delas |
+| Trocar de alvo | Shift solta a palavra em foco sem apagar o que já foi digitado; para voltar a ela, basta digitar a próxima letra |
 | Destruir | Completar a palavra; cada letra dispara um tiro e empurra a palavra para trás |
 | Papel da máquina | Mostra o que já foi digitado da palavra em foco, com cursor; tecla errada pisca em vermelho |
 | Apagar | Backspace apaga a última letra; Ctrl+Backspace apaga tudo. Sem letras digitadas, o alvo é liberado para mirar em outro |
@@ -76,7 +77,7 @@ TELA DE JOGO                         RESULTADOS
 | Recuo | Cada letra acertada empurra a palavra para trás, mas nunca para fora da tela |
 | Teclado | Na tela de modo (e em Opções): ABNT2 traz palavras com acentos e ç; US traz tudo sem acento ("coração" → "coracao"). A escolha fica salva; sem escolha, tenta detectar o layout físico (Chrome) ou usa o idioma do navegador |
 | Ondas | `4 + 2×onda` palavras por onda; palavras mais longas e rápidas a cada onda |
-| Atiradores | A partir da onda 2 (Normal/Difícil): palavras rosa disparam letras vermelhas |
+| Atiradores | Palavras vermelhas disparam letras vermelhas (Normal a partir da onda 2; Difícil desde a onda 1) |
 | Sobrevivência | Perde vida ao errar tecla, ao ser atingido por palavra ou por projétil |
 | Zen | Sem vida; só encerra pelo menu de pausa |
 | Pontuação | `letras × 10 × (1 + combo × 0,1)`; projéteis valem metade |
@@ -87,19 +88,26 @@ TELA DE JOGO                         RESULTADOS
 
 | | Fácil | Normal | Difícil |
 |---|---|---|---|
-| Velocidade inicial | 24 px/s | 32 px/s | 58 px/s |
-| Aceleração por onda | +5% | +7% | +12% |
+| Velocidade inicial | 32 px/s | 44 px/s | 58 px/s |
+| Aceleração por onda | +7% | +9% | +12% |
 | Intervalo entre palavras | ×1,2 | ×1 | ×0,65 |
 | Palavras atiradoras | não | a partir da onda 2 | desde a onda 1, 1,5× mais frequentes |
 | Velocidade dos projéteis | — | ×1 | ×1,4 |
+| Chance de palavra de bônus | 10% | 8% | 6% |
 | Dano (palavra / projétil / erro) | 15 / 8 / 1 | 20 / 10 / 2 | 25 / 15 / 4 |
 
-## Bônus (estrutura pronta, sorteio na próxima etapa)
+## Bônus
 
-| Bônus | Efeito | Duração |
-|---|---|---|
-| Auto-completar | TAB termina a palavra em foco | 8 s |
-| Escudo | Projéteis não causam dano | 10 s |
-| Sem acentos | `a` vale por `á`, `c` por `ç` etc. | 12 s |
+Os bônus chegam como **palavras coloridas** (no máximo uma por vez na tela, e nunca atiradora).
+Completar a palavra **sem nenhum erro** paga o bônus; errar com ela em foco perde o prêmio e ela
+vira uma palavra comum. Não há tempo de duração: os usos acumulam até serem gastos.
 
-Para testar agora: abra `index.html?debug` e, durante a partida, use as teclas **1**, **2** e **3**.
+| Palavra | Bônus | Efeito | Como usar |
+|---|---|---|---|
+| Rosa | Auto-completar | +3 usos | **TAB** termina a palavra em foco (precisa de 2+ letras digitadas) |
+| Azul | Escudo | +1 uso | **Espaço** solta uma onda que empurra para longe as palavras perto do macaco |
+| Verde | Vida | cura 25 na hora | Automático. Só aparece na Sobrevivência (o Zen não tem vida) |
+
+Os usos guardados aparecem como chips no rodapé da partida (ex.: `TAB ×2`, `ESCUDO ×1`).
+
+Para testar: abra `index.html?debug` e, durante a partida, use as teclas **1** (TAB), **2** (escudo) e **3** (vida).
