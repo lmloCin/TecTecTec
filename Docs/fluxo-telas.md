@@ -109,5 +109,7 @@ vira uma palavra comum. Não há tempo de duração: os usos acumulam até serem
 | Verde | Vida | cura 25 na hora | Automático. Só aparece na Sobrevivência (o Zen não tem vida) e quando a vida não está cheia |
 
 Os usos guardados aparecem como chips no rodapé da partida (ex.: `TAB ×2`, `ESCUDO ×1`).
+Tocar (ou clicar) num chip usa o bônus, sem fechar o teclado virtual do celular. Se o uso não
+vale naquele momento (ex.: TAB sem 2 letras digitadas), o chip treme em vermelho.
 
 Para testar: abra `index.html?debug` e, durante a partida, use as teclas **1** (TAB), **2** (escudo) e **3** (vida).

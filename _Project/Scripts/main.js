@@ -134,6 +134,25 @@
     if (TTT.Telas.atual === 'jogo' && !jogo.pausado) abrirTeclado();
   });
 
+  // Chips de bônus do rodapé (TAB ×N / ESCUDO ×N) também são botões: tocar usa o bônus.
+  // preventDefault no touchstart/mousedown impede que o toque tire o foco do campo
+  // invisível, então o teclado virtual continua aberto.
+  function usarChip(e) {
+    const chip = e.target.closest('.bonus-chip');
+    if (!chip || TTT.Telas.atual !== 'jogo' || jogo.pausado) return;
+    e.preventDefault();
+    const usou = chip.classList.contains('escudo') ? jogo.usarEscudo() : jogo.autocompletar();
+    if (!usou) {
+      // ex.: TAB sem 2 letras digitadas — avisa que o toque foi recebido, mas não valeu
+      chip.classList.remove('negado');
+      void chip.offsetWidth; // reinicia a animação
+      chip.classList.add('negado');
+      TTT.Audio.erro();
+    }
+  }
+  $('hud-bonus').addEventListener('touchstart', usarChip, { passive: false });
+  $('hud-bonus').addEventListener('mousedown', usarChip);
+
   // ---------------- pausa ----------------
   function pausar() {
     if (!jogo.pausar()) return;
