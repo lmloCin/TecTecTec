@@ -302,10 +302,12 @@
         && Math.random() < Math.min(0.6, (0.12 + this.onda * 0.04) * this.dif.chanceAtirador);
       // palavra especial: paga um bônus se o jogador completá-la sem erros.
       // Só uma por vez na tela, nunca atiradora junto, e o tipo bônus é sorteado.
-      // Bônus que curam vida não fazem sentido no modo zen (não há vida)
+      // Bônus que curam vida não fazem sentido no modo zen (não há vida) nem com a vida cheia
+      const vidaCheia = this.vida >= TTT.VIDA_MAXIMA;
       const tiposBonus = Object.keys(TTT.BONUS).filter((id) => {
         const def = TTT.BONUS[id];
-        return (def.usos || def.instantaneo) && (this.modo.temVida || !def.cura);
+        if (def.cura && (!this.modo.temVida || vidaCheia)) return false;
+        return Boolean(def.usos || def.instantaneo);
       });
       const podeEspecial = !this.alvos.some((a) => a.vivo && !a.morrendo && a.bonus);
       const bonus = podeEspecial && tiposBonus.length && Math.random() < this.dif.chanceBonus
