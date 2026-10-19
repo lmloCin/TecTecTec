@@ -105,7 +105,7 @@ vira uma palavra comum. Não há tempo de duração: os usos acumulam até serem
 | Palavra | Bônus | Efeito | Como usar |
 |---|---|---|---|
 | Rosa | Auto-completar | +3 usos | **TAB** termina a palavra em foco (precisa de 2+ letras digitadas) |
-| Azul | Escudo | +1 uso | **Espaço** solta uma onda que empurra para longe as palavras perto do macaco |
+| Azul | Escudo | +1 uso | **Espaço** (também o do teclado virtual, no celular) solta uma onda que empurra para longe as palavras perto do macaco |
 | Verde | Vida | cura 25 na hora | Automático. Só aparece na Sobrevivência (o Zen não tem vida) |
 
 Os usos guardados aparecem como chips no rodapé da partida (ex.: `TAB ×2`, `ESCUDO ×1`).

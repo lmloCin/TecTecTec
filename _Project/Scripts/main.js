@@ -94,8 +94,12 @@
     entrada.focus();
   }
 
+  // espaço do teclado virtual = mesma tecla de espaço do físico (solta o escudo)
   function enviarTexto(texto) {
-    for (const ch of texto) if (ch !== ' ') jogo.teclar(ch);
+    for (const ch of texto) {
+      if (ch === ' ') jogo.usarEscudo();
+      else jogo.teclar(ch);
+    }
   }
 
   entrada.addEventListener('compositionstart', () => { composto = 0; });
@@ -277,9 +281,10 @@
       if (e.key === 'Escape') { e.preventDefault(); pausar(); return; }
       if (e.key === 'Tab') { e.preventDefault(); jogo.autocompletar(); return; }
       if (e.key === 'Shift') { jogo.desfocar(); return; } // troca de alvo mantendo o progresso
-      if (e.key === ' ') { e.preventDefault(); jogo.usarEscudo(); return; } // libera a onda do escudo
-      // com o campo do teclado virtual focado, letras e Backspace chegam pelo evento "input"
+      // com o campo do teclado virtual focado, letras, espaço e Backspace chegam pelo evento
+      // "input" (no Android o keydown nem sempre impede o caractere; tratar aqui contaria 2x)
       if (e.target === entrada) return;
+      if (e.key === ' ') { e.preventDefault(); jogo.usarEscudo(); return; } // libera a onda do escudo
       if (e.key === 'Backspace') { e.preventDefault(); jogo.apagar(e.ctrlKey || e.altKey || e.metaKey); return; }
       if (TTT.DEBUG && ['1', '2', '3'].includes(e.key)) {
         TTT.Bonus.ativar(jogo, ['autocompletar', 'escudo', 'vida'][Number(e.key) - 1]);
