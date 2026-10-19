@@ -50,7 +50,7 @@
       this.timerSpawn = 0;
       this.stats = { pontos: 0, acertos: 0, erros: 0, palavras: 0, perdidas: 0, combo: 0, maiorCombo: 0, tempo: 0 };
       this.manuscrito = [];
-      this.usosTab = 0;      // usos do AUTO-COMPLETAR (pagos pela palavra especial laranja)
+      this.usosTab = 0;      // usos do AUTO-COMPLETAR (pagos pela palavra especial rosa)
       this.usosEscudo = 0;   // usos do ESCUDO (pagos pela palavra especial azul)
       this.tremor = 0;
       this.flashErro = 0;
