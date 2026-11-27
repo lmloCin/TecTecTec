@@ -17,6 +17,7 @@ TTT.MenuMacaco = (() => {
   let fase = 0;
   let texto = '';
   let letras = [];
+  let visual = {}; // acessório e máquina escolhidos (lidos ao abrir o menu)
 
   function quadro(t) {
     const dt = Math.min(0.05, (t - ultimo) / 1000);
@@ -46,7 +47,7 @@ TTT.MenuMacaco = (() => {
     }
     ctx.globalAlpha = 1;
     const cursor = Math.floor(t / 400) % 2 === 0;
-    TTT.Sprites.desenharCena(ctx, CX, BASE, U, { fase, texto, cursor });
+    TTT.Sprites.desenharCena(ctx, CX, BASE, U, { fase, texto, cursor, ...visual });
 
     raf = requestAnimationFrame(quadro);
   }
@@ -54,6 +55,8 @@ TTT.MenuMacaco = (() => {
   return {
     iniciar() {
       if (raf) return;
+      const { acessorio, maquina } = TTT.Armazenamento.perfil();
+      visual = { acessorio, maquina };
       ultimo = performance.now();
       raf = requestAnimationFrame(quadro);
     },
