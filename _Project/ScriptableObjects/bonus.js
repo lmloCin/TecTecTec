@@ -1,23 +1,23 @@
 // =========================================================
 // Definições dos bônus: nome, etiqueta e o que fazem no jogo.
 // A lógica de ativar fica em Scripts/jogo/bonus.js.
-// Bônus de usos chegam como palavra especial colorida: completá-la
+// Bônus chegam como palavra especial colorida no texto: digitá-la
 // sem nenhum erro paga o bônus dela (cumulativo, sem timer).
 // =========================================================
 TTT.BONUS = {
   autocompletar: {
     nome: 'AUTO-COMPLETAR (TAB)',
-    etiqueta: 'TAB',
+    etiqueta: 'COMPLETAR (TAB)',
     cor: 'rosa',
-    usos: 3, // TAB termina a palavra em foco (exige 2+ letras digitadas)
+    usos: 3, // TAB termina a palavra atual (exige 2+ letras certas)
     ativar(jogo) { jogo.usosTab += TTT.BONUS.autocompletar.usos; },
     desativar() { /* sem timer: acumula até o jogador usar */ },
   },
   escudo: {
-    nome: 'ESCUDO',
-    etiqueta: 'ESCUDO',
+    nome: 'ESCUDO (ENTER)',
+    etiqueta: 'ESCUDO (ENTER)',
     cor: 'azulClaro',
-    usos: 1, // ESPAÇO libera uma onda que empurra as palavras próximas
+    usos: 1, // ENTER empurra os borrões próximos e apaga a tinta da página
     ativar(jogo) { jogo.usosEscudo += TTT.BONUS.escudo.usos; },
     desativar() { /* sem timer: acumula até o jogador usar */ },
   },
@@ -27,7 +27,7 @@ TTT.BONUS = {
     cor: 'verde',
     instantaneo: true, // cura na hora, sem usos nem timer
     cura: TTT.CURA_VIDA,
-    ativar(jogo) { jogo.vida = Math.min(TTT.VIDA_MAXIMA, jogo.vida + TTT.BONUS.vida.cura); },
+    ativar(jogo) { jogo._curar(TTT.BONUS.vida.cura); }, // em blocos de vida
     desativar() { /* não persiste: o efeito é imediato */ },
   },
   // TODO bônus negativos (ex.: neblina, letras embaralhadas, palavras mais rápidas)

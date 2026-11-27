@@ -33,44 +33,148 @@ TTT.CORES = {
   pele: '#ffccaa',
 };
 
-TTT.VIDA_MAXIMA = 100;
+// Vida em BLOCOS (como corações): todo dano e cura é um número de blocos,
+// em passos de meio bloco. O total de blocos depende da dificuldade (dif.vida).
+// Cura paga pelo bônus de VIDA (palavra especial verde), em qualquer momento:
+TTT.CURA_VIDA = 2;
 
-// Cura fixa paga pelo bônus de VIDA (palavra especial verde), em qualquer momento
-TTT.CURA_VIDA = 25;
+// Relatório ao fim de cada onda (sobrevivência). Dois formatos:
+//  - cartão grande: o jogo congela até o ESPAÇO (ou toque). Nos primeiros
+//    "bloqueio" segundos o espaço é ignorado (quem estava no meio de uma palavra);
+//  - faixa compacta: aparece durante o respiro e some sozinha (sem parar o jogo).
+// Modos (OPÇÕES › RELATÓRIO DA ONDA):
+//  - inteligente (padrão): só para nos momentos que valem a leitura (onda forte,
+//    nota S ou C, melhor WPM da rodada); nas outras, faixa compacta;
+//  - esperar: sempre o cartão grande;  - automatico: sempre a faixa compacta.
+// Nota da onda: a primeira regra atendida vale (precisão em %, vida em blocos).
+TTT.RELATORIO_ONDA = {
+  bloqueio: 0.8,
+  respiroCompacto: 3,   // segundos mínimos de respiro quando a faixa compacta aparece
+  modos: [
+    { id: 'inteligente', nome: 'INTELIGENTE', descricao: 'PARA SÓ NAS ONDAS QUE IMPORTAM' },
+    { id: 'esperar',     nome: 'SEMPRE ESPERAR', descricao: 'PARA EM TODA ONDA ATÉ O ESPAÇO' },
+    { id: 'automatico',  nome: 'AUTOMÁTICO', descricao: 'NUNCA PARA: SÓ UMA FAIXA RÁPIDA' },
+  ],
+  notas: [
+    { nota: 'S', precisaoMin: 98, vidaPerdidaMax: 0, cor: 'amarelo' },
+    { nota: 'A', precisaoMin: 95, vidaPerdidaMax: 1, cor: 'verde' },
+    { nota: 'B', precisaoMin: 90, vidaPerdidaMax: Infinity, cor: 'azulClaro' },
+    { nota: 'C', precisaoMin: 0, vidaPerdidaMax: Infinity, cor: 'cinza' },
+  ],
+};
 
 TTT.MODOS = {
   sobrevivencia: { id: 'sobrevivencia', nome: 'SOBREVIVÊNCIA', temVida: true },
   zen:           { id: 'zen',           nome: 'ZEN',           temVida: false },
 };
 
-// velocidade:      px/s das palavras na onda 1
+// velocidade:      px/s dos borrões na onda 1
 // aceleracao:      +% de velocidade por onda
-// ritmo:           multiplica o intervalo entre palavras (menor = mais palavras)
-// velProjetil:     multiplica a velocidade das letras disparadas
-// ondaAtiradores:  a partir de qual onda surgem palavras atiradoras
-// chanceAtirador:  multiplica a chance de uma palavra ser atiradora
-// chanceBonus:     chance de uma palavra ser especial (verde: paga bônus)
+// ritmo:           multiplica o intervalo entre borrões (menor = mais borrões)
+// vidaInimigo:     vida do borrão na onda 1 (cada letra certa tira 1, × combo)
+// vidaPorOnda:     vida extra por onda
+// velProjetil:     multiplica a velocidade das gotas de tinta
+// pavio:           segundos até a palavra corrompida explodir
+// maxCorrompidas:  quantas palavras podem estar corrompidas ao mesmo tempo
+// chanceBonus:     chance de uma palavra do texto ser especial (colorida: paga bônus)
+// orcamento:       pontos para "comprar" os borrões da onda: base + porOnda × (onda − 1)
+//                  (cada 4ª onda é FORTE: ×1,35; a seguinte é mais leve: ×0,85)
+// maxNaTela:       teto de borrões vivos ao mesmo tempo: base + porOnda × (onda − 1), até "teto"
+// respiro:         segundos de calma entre uma onda e a próxima
+// inimigos:        tipos especiais { tipo: { onda, peso, max } }: onda em que é liberado,
+//                  peso no sorteio (o comum pesa 10) e máximo por onda (opcional;
+//                  maxDepois: { onda, max } troca o máximo a partir de uma onda).
+//                  Na onda em que é liberado, o tipo entra garantido uma vez (para ensinar).
+//                  O custo de cada tipo fica em TTT.INIMIGOS.
+// maxEspelhadas:   quantas palavras podem estar espelhadas pela traça ao mesmo tempo
+// vida:            blocos de vida no começo (e máximo)
+// dano:            blocos perdidos: borrão que chega / tinta que explode /
+//                  palavra FECHADA errada / tecla errada. A punição fica na palavra
+//                  fechada errada: errar a letra e corrigir antes do espaço não custa vida.
+// curaCapitulo:    blocos recuperados ao concluir um capítulo
+// Custo de cada borrão no orçamento da onda (o mais forte custa mais)
+//   comum     (roxo)   desce até o macaco
+//   respingo  (verde)  estoura em 3 gotinhas rápidas ao morrer
+//   traca     (marrom) lança traças que espelham palavras à frente
+//   atirador  (vermelho) lança tinta que corrompe palavras (pavio)
+//   grande    (roxo)   o dobro de vida, mais lento
+//   corretivo (branco) enquanto vivo, só a palavra atual e a próxima aparecem
+//   carimbo   (cinza)  3 camadas de papel: cada tiro tira uma, depois a vida (o "chefinho")
+TTT.INIMIGOS = {
+  comum:     { custo: 1,   peso: 10 },
+  respingo:  { custo: 1.5 },
+  traca:     { custo: 1.5 },
+  atirador:  { custo: 2 },
+  grande:    { custo: 2 },
+  corretivo: { custo: 3 },
+  carimbo:   { custo: 5 },
+};
+
 TTT.DIFICULDADES = {
   facil: {
     id: 'facil', nome: 'FÁCIL',
-    velocidade: 32, aceleracao: 0.07, ritmo: 1.2,
-    atiradores: false, ondaAtiradores: 99, chanceAtirador: 0, velProjetil: 0.8,
-    chanceBonus: 0.10,
-    danoPalavra: 15, danoProjetil: 8, danoErro: 1,
+    velocidade: 13, aceleracao: 0.06, ritmo: 1.25,
+    vidaInimigo: 6, vidaPorOnda: 1.5,
+    velProjetil: 0.8,
+    pavio: 9, maxCorrompidas: 1,
+    chanceBonus: 0.05,
+    orcamento: { base: 4, porOnda: 1.2 },
+    maxNaTela: { base: 3, porOnda: 0.5, teto: 7 },
+    respiro: 4,
+    inimigos: {
+      traca:     { onda: 2, peso: 4 },
+      respingo:  { onda: 3, peso: 3 },
+      grande:    { onda: 4, peso: 2 },
+      corretivo: { onda: 7, peso: 1, max: 1 },
+      carimbo:   { onda: 9, peso: 0.5, max: 1 },
+    },
+    maxEspelhadas: 1,
+    vida: 12, curaCapitulo: 1,
+    dano: { borrao: 2, tinta: 1, palavraErrada: 0.5, tecla: 0 },
   },
   normal: {
     id: 'normal', nome: 'NORMAL',
-    velocidade: 44, aceleracao: 0.09, ritmo: 1,
-    atiradores: true, ondaAtiradores: 2, chanceAtirador: 1, velProjetil: 1,
-    chanceBonus: 0.08,
-    danoPalavra: 20, danoProjetil: 10, danoErro: 2,
+    velocidade: 17, aceleracao: 0.08, ritmo: 1,
+    vidaInimigo: 8, vidaPorOnda: 2,
+    velProjetil: 1,
+    pavio: 7, maxCorrompidas: 2,
+    chanceBonus: 0.04,
+    orcamento: { base: 5, porOnda: 1.6 },
+    maxNaTela: { base: 4, porOnda: 0.5, teto: 9 },
+    respiro: 3,
+    inimigos: {
+      traca:     { onda: 2, peso: 5 },
+      respingo:  { onda: 2, peso: 3 },
+      atirador:  { onda: 3, peso: 3, max: 3 },
+      grande:    { onda: 4, peso: 2 },
+      corretivo: { onda: 5, peso: 1.5, max: 1 },
+      carimbo:   { onda: 7, peso: 0.6, max: 1, maxDepois: { onda: 12, max: 2 } },
+    },
+    maxEspelhadas: 2,
+    vida: 10, curaCapitulo: 1,
+    dano: { borrao: 2, tinta: 1, palavraErrada: 0.5, tecla: 0 },
   },
   dificil: {
     id: 'dificil', nome: 'DIFÍCIL',
-    velocidade: 58, aceleracao: 0.12, ritmo: 0.65,
-    atiradores: true, ondaAtiradores: 1, chanceAtirador: 1.5, velProjetil: 1.4,
-    chanceBonus: 0.06,
-    danoPalavra: 25, danoProjetil: 15, danoErro: 4,
+    velocidade: 22, aceleracao: 0.1, ritmo: 0.75,
+    vidaInimigo: 10, vidaPorOnda: 2.5,
+    velProjetil: 1.3,
+    pavio: 5, maxCorrompidas: 3,
+    chanceBonus: 0.03,
+    orcamento: { base: 6, porOnda: 2 },
+    maxNaTela: { base: 5, porOnda: 0.6, teto: 11 },
+    respiro: 2.5,
+    inimigos: {
+      traca:     { onda: 1, peso: 6 },
+      respingo:  { onda: 1, peso: 4 },
+      atirador:  { onda: 2, peso: 4, max: 4 },
+      grande:    { onda: 3, peso: 2 },
+      corretivo: { onda: 4, peso: 2, max: 1 },
+      carimbo:   { onda: 5, peso: 1, max: 2 },
+    },
+    maxEspelhadas: 3,
+    vida: 8, curaCapitulo: 1,
+    dano: { borrao: 2, tinta: 1.5, palavraErrada: 1, tecla: 0 },
   },
 };
 
