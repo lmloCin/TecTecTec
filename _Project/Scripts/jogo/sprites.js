@@ -85,12 +85,22 @@ TTT.Sprites = (() => {
   // cx = centro horizontal, base = chão, u = tamanho do pixel
   // opc.fase alterna os braços (animação de digitar)
   // opc.texto / opc.erro / opc.cursor / opc.tamanhoFonte -> papel
+  // opc.acessorio / opc.maquina -> visual escolhido (ids de TTT.PROGRESSAO)
   function desenharCena(ctx, cx, base, u, opc = {}) {
     const fase = opc.fase || 0;
     const topo = topoMaquina(base, u);
     const x0 = cx - 15 * u;
 
-    desenharMatriz(ctx, MACACO.matriz, cx - 7 * u, topo - 16 * u, u, MACACO.paleta);
+    const P = TTT.PROGRESSAO;
+    const maquina = P ? P.maquina(opc.maquina) : { corpo: C.cinzaEscuro, topo: C.cinza, teclas: C.branco };
+    const acessorio = P ? P.acessorio(opc.acessorio) : null;
+
+    const mx = cx - 7 * u;
+    const my = topo - 16 * u;
+    desenharMatriz(ctx, MACACO.matriz, mx, my, u, MACACO.paleta);
+    if (acessorio?.matriz) {
+      desenharMatriz(ctx, acessorio.matriz, mx + acessorio.dx * u, my + acessorio.dy * u, u, acessorio.paleta);
+    }
     desenharPapel(ctx, cx, base, u, opc);
 
     // rolo + botões laterais
@@ -100,18 +110,19 @@ TTT.Sprites = (() => {
     ctx.fillRect(x0 - 4 * u, topo - 2 * u, 2 * u, 2 * u);
     ctx.fillRect(x0 + 32 * u, topo - 2 * u, 2 * u, 2 * u);
 
-    // corpo da máquina
-    ctx.fillStyle = C.cinzaEscuro;
+    // corpo da máquina (cores do visual escolhido)
+    ctx.fillStyle = maquina.corpo;
     ctx.fillRect(x0, topo, 30 * u, 10 * u);
-    ctx.fillStyle = C.cinza;
+    ctx.fillStyle = maquina.topo;
     ctx.fillRect(x0, topo, 30 * u, u);
     ctx.fillStyle = C.preto;
     ctx.fillRect(x0, topo + 9 * u, 30 * u, u);
 
-    // teclas (3 fileiras)
-    ctx.fillStyle = C.branco;
+    // teclas (3 fileiras); uma lista de cores alterna tecla a tecla (arco-íris)
+    const cores = Array.isArray(maquina.teclas) ? maquina.teclas : [maquina.teclas];
     for (let r = 0; r < 3; r++) {
       for (let k = 3 + r; k < 27 - r; k += 2) {
+        ctx.fillStyle = cores[(k + r) % cores.length];
         ctx.fillRect(x0 + k * u, topo + (3 + r * 2) * u, u, u);
       }
     }

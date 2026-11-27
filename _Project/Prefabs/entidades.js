@@ -1,48 +1,48 @@
 // =========================================================
 // Entidades do jogo
-//  Alvo      -> palavra inimiga ou projétil (ambos são digitáveis)
-//  Tiro      -> letra disparada pelo macaco a cada acerto
+//  Inimigo   -> borrão de tinta que desce até o macaco (tem vida). Tipos:
+//               comum, atirador (lança gotas), respingo (estoura em gotinhas),
+//               gotinha, carimbo (camadas que absorvem tiros), traca (espelha
+//               palavras da página) e corretivo (esconde o texto à frente)
+//  Tiro      -> palavra certa disparada pelo macaco (causa dano)
+//  Gota      -> tinta lançada por um atirador (corrompe uma palavra da página)
+//               ou traça lançada por uma traça (espelha uma palavra)
 //  Particula -> efeito visual de explosão
 // =========================================================
 (() => {
-  const C = TTT.CORES;
-  const COR_BONUS = {
-    autocompletar: C.rosa,
-    escudo: C.azulClaro,
-    vida: C.verde,
-  };
-
-  class Alvo {
-    constructor({ texto, x, y, vel, tipo = 'palavra', atirador = false, bonus = null }) {
-      this.texto = texto;
+  class Inimigo {
+    constructor({ x, y, vel, vida, tipo = 'comum', camadas = 0, raio = null }) {
       this.x = x;
       this.y = y;
       this.vel = vel;
-      this.tipo = tipo;          // 'palavra' | 'projetil'
-      this.atirador = atirador;  // palavras atiradoras disparam projéteis
-      this.bonus = bonus;        // id do bônus pago se completar sem erros (null = comum)
-      this.digitado = 0;
+      this.vida = vida;
+      this.vidaMax = vida;
+      this.tipo = tipo;
+      this.camadas = camadas;        // carimbo: cada tiro tira uma camada antes da vida
+      this.camadasMax = camadas;
+      this.tirosAbsorvidos = 0;      // tiros a caminho que só vão gastar camada
       this.vivo = true;
-      this.morrendo = false;     // completo, esperando o último tiro chegar
       this.recuo = 0;
-      this.tempoTiro = 1.5 + Math.random() * 2;
-      this.meiaLargura = 0;      // metade da largura do texto (o jogo mede ao criar)
+      this.flash = 0;            // pisca branco ao levar dano
+      this.danoPendente = 0;     // dano dos tiros a caminho (evita mirar à toa)
+      this.tempoTiro = 2 + Math.random() * 2;
+      this.semente = Math.random() * 10;
+      this.raio = raio ?? Math.min(28, 12 + Math.round(vida * 0.6));
     }
 
-    get proximaLetra() { return this.texto[this.digitado]; }
-    get completo() { return this.digitado >= this.texto.length; }
-    get cor() {
-      if (this.tipo === 'projetil') return C.vermelho;
-      if (this.bonus) return COR_BONUS[this.bonus] || C.branco;
-      return this.atirador ? C.vermelho : C.branco;
-    }
+    get atirador() { return this.tipo === 'atirador'; }   // lança gotas que corrompem palavras
+    get lancador() { return this.tipo === 'atirador' || this.tipo === 'traca'; }
 
-    // cada letra acertada empurra o alvo um pouco para trás (feedback)
-    empurrar() { this.recuo = Math.min(this.recuo + 30, 90); }
+    get meiaLargura() { return this.raio; }
+
+    // cada tiro empurra o inimigo para trás (feedback)
+    empurrar(forca) {
+      this.recuo = Math.min(this.recuo + 12 + forca * 3, 90);
+      this.flash = 0.08;
+    }
 
     // area = { largura, margem, topo }: limites da tela que o recuo não pode ultrapassar
     atualizar(dt, destinoX, destinoY, area) {
-      if (this.morrendo) return;
       const dx = destinoX - this.x;
       const dy = destinoY - this.y;
       const dist = Math.hypot(dx, dy) || 1;
@@ -50,8 +50,8 @@
       let x = this.x + (dx / dist) * v * dt;
       let y = this.y + (dy / dist) * v * dt;
 
-      // Andando para trás (recuo), a palavra não sai da tela. Se ela ainda está
-      // entrando (parte fora), o recuo só não a empurra mais para fora.
+      // Andando para trás (recuo), o inimigo não sai da tela. Se ele ainda está
+      // entrando (parte fora), o recuo só não o empurra mais para fora.
       if (v < 0 && area) {
         const xMin = area.margem + this.meiaLargura;
         const xMax = area.largura - area.margem - this.meiaLargura;
@@ -62,16 +62,17 @@
       this.x = x;
       this.y = y;
       this.recuo = Math.max(0, this.recuo - 120 * dt);
+      this.flash = Math.max(0, this.flash - dt);
     }
   }
 
   class Tiro {
-    constructor(x, y, alvo, letra, final) {
+    constructor(x, y, alvo, palavra, dano) {
       this.x = x;
       this.y = y;
       this.alvo = alvo;
-      this.letra = letra;
-      this.final = final; // o tiro final é quem detona o alvo
+      this.palavra = palavra;
+      this.dano = dano;
       this.vivo = true;
     }
 
@@ -80,7 +81,36 @@
       const dx = this.alvo.x - this.x;
       const dy = this.alvo.y - this.y;
       const dist = Math.hypot(dx, dy);
-      const passo = 1100 * dt;
+      const passo = 900 * dt;
+      if (dist <= passo + 4) {
+        this.vivo = false;
+        return true;
+      }
+      this.x += (dx / dist) * passo;
+      this.y += (dy / dist) * passo;
+      return false;
+    }
+  }
+
+  // Voa até a posição (na tela) de uma palavra da página.
+  // A posição é lida a cada quadro porque a página rola.
+  class Gota {
+    // efeito: 'corromper' | 'espelhar'
+    constructor(x, y, palavra, vel, efeito = 'corromper') {
+      this.x = x;
+      this.y = y;
+      this.palavra = palavra;
+      this.vel = vel;
+      this.efeito = efeito;
+      this.vivo = true;
+    }
+
+    // destino = { x, y }; retorna true quando chega
+    atualizar(dt, destino) {
+      const dx = destino.x - this.x;
+      const dy = destino.y - this.y;
+      const dist = Math.hypot(dx, dy);
+      const passo = this.vel * dt;
       if (dist <= passo + 4) {
         this.vivo = false;
         return true;
@@ -112,7 +142,8 @@
     }
   }
 
-  TTT.Alvo = Alvo;
+  TTT.Inimigo = Inimigo;
   TTT.Tiro = Tiro;
+  TTT.Gota = Gota;
   TTT.Particula = Particula;
 })();
