@@ -105,14 +105,14 @@ TTT.Armazenamento = (() => {
     }
     gravar('capitulos', [...lidos].sort((a, b) => a - b));
 
-    const desbloqueados = P.desbloqueadosEntre(
+    const desbloqueados = ler('tudoLiberado', false) ? [] : P.desbloqueadosEntre(
       { nivel: antes.nivel, capitulos: capitulosAntes }, { nivel: depois.nivel, capitulos: lidos.size });
 
     return { ganho, antes, depois, desbloqueados, novosCapitulos, entrouNoHistorico };
   }
 
   function apagarProgresso() {
-    for (const chave of ['xp', 'visual', 'historico', 'capitulos', 'tiposVistos']) {
+    for (const chave of ['xp', 'visual', 'historico', 'capitulos', 'tiposVistos', 'tudoLiberado']) {
       try { localStorage.removeItem(PREFIXO + chave); } catch (e) { /* sem storage */ }
     }
   }

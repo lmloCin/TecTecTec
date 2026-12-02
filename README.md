@@ -76,6 +76,7 @@ Entre partidas o macaco evolui como escritor (`ScriptableObjects/progressao.js`)
 - XP por partida: 1 por palavra certa, 25 por capítulo e 10 por onda alcançada (só na sobrevivência). Multiplicador: fácil ×1, normal ×1,25, difícil ×1,5, zen ×0,75.
 - Cada nível custa `100 + 60 × (nível − 1)` XP. Os títulos vão de APRENDIZ a SHAKESPEARE (nível 20).
 - Cada capítulo novo na biblioteca libera um item da COLEÇÃO, alternando: 15 skins do macaco (de terno, samurai, astronauta, gorila...) nos ímpares e 15 visuais da máquina (antiga, teclado gamer, piano, nave...) nos pares. Subir de nível libera as cores da máquina. Escolha em ESCRITOR › COLEÇÃO.
+- Comando: na COLEÇÃO, segure **L** (ou o título, no celular) por 3 segundos para liberar todos os visuais sem fazer os capítulos. Repetir desfaz; capítulos e XP não mudam.
 - A BIBLIOTECA (dentro de ESCRITOR) guarda os capítulos que você já concluiu, para reler.
 - A tela de resultados mostra a XP ganha, a barra de nível, o que foi desbloqueado e um gráfico do WPM das últimas 20 partidas.
 - Tudo fica no navegador (localStorage). Para zerar, use OPÇÕES › APAGAR PROGRESSO.

@@ -526,6 +526,7 @@
   }
 
   function progressoAtual() {
+    if (TTT.Armazenamento.ler('tudoLiberado', false)) return { nivel: Infinity, capitulos: Infinity };
     return {
       nivel: TTT.PROGRESSAO.nivelDe(TTT.Armazenamento.perfil().xp).nivel,
       capitulos: TTT.Armazenamento.capitulosConcluidos().length,
@@ -566,8 +567,61 @@
         $(caixa).appendChild(btn);
       }
     }
-    $('colecao-contagem').textContent = `${p.capitulos}/${TTT.TEXTOS.length} CAPÍTULOS · NÍVEL ${p.nivel}`;
+    $('colecao-contagem').textContent = p.capitulos === Infinity
+      ? 'TUDO LIBERADO' : `${p.capitulos}/${TTT.TEXTOS.length} CAPÍTULOS · NÍVEL ${p.nivel}`;
   }
+
+  // Comando: na COLEÇÃO, segurar L (ou o título, no toque) por 3 s libera todos os visuais.
+  // Repetir desfaz. Não mexe nos capítulos, na XP nem na biblioteca.
+  const TEMPO_LIBERAR = 3;
+  let segurando = null;
+
+  function soltarLiberar() {
+    if (!segurando) return;
+    clearInterval(segurando);
+    segurando = null;
+    if (TTT.Telas.atual === 'colecao') montarColecao();
+  }
+
+  function segurarLiberar() {
+    if (segurando || TTT.Telas.atual !== 'colecao') return;
+    const inicio = performance.now();
+    segurando = setInterval(() => {
+      if (TTT.Telas.atual !== 'colecao') { soltarLiberar(); return; }
+      const p = (performance.now() - inicio) / 1000 / TEMPO_LIBERAR;
+      if (p < 1) {
+        const cheios = Math.floor(p * 12);
+        $('colecao-contagem').textContent = `SEGURE [${'#'.repeat(cheios)}${'-'.repeat(12 - cheios)}]`;
+        return;
+      }
+      alternarTudoLiberado();
+      soltarLiberar();
+    }, 60);
+  }
+
+  function alternarTudoLiberado() {
+    const A = TTT.Armazenamento;
+    const P = TTT.PROGRESSAO;
+    const ligar = !A.ler('tudoLiberado', false);
+    A.gravar('tudoLiberado', ligar);
+    if (ligar) { TTT.Audio.notaS(); return; }
+    // desfez: o que não foi conquistado volta para o padrão
+    const perfil = A.perfil();
+    const p = progressoAtual();
+    if (!P.liberado(P.skin(perfil.skin), p)) A.escolherVisual({ skin: P.SKINS[0].id });
+    if (!P.liberado(P.maquina(perfil.maquina), p)) A.escolherVisual({ maquina: P.MAQUINAS[0].id });
+    TTT.Audio.negado();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (!e.repeat && e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey) segurarLiberar();
+  });
+  document.addEventListener('keyup', (e) => { if (e.key.toLowerCase() === 'l') soltarLiberar(); });
+  window.addEventListener('blur', soltarLiberar);
+  const tituloColecao = document.querySelector('#tela-colecao h2');
+  tituloColecao.addEventListener('pointerdown', segurarLiberar);
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) tituloColecao.addEventListener(ev, soltarLiberar);
+  tituloColecao.addEventListener('contextmenu', (e) => e.preventDefault()); // toque longo no celular
 
   function mostrarBiblioteca() {
     const lidos = new Set(TTT.Armazenamento.capitulosConcluidos());
