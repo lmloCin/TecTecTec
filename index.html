@@ -14,23 +14,28 @@
       <h1 class="titulo">TEC<span>TEC</span>TEC</h1>
       <p class="subtitulo">O TEOREMA DO MACACO INFINITO</p>
       <canvas id="menu-macaco" class="pixel" width="240" height="170"></canvas>
+      <!-- 1 ação primária (JOGAR) + 2 secundárias; utilidades pequenas embaixo -->
       <nav class="menu">
-        <button class="btn" data-ir="modo">JOGAR</button>
-        <button class="btn" data-ir="como-jogar">COMO JOGAR</button>
-        <button class="btn" data-ir="opcoes">OPÇÕES</button>
-        <button class="btn" disabled>TEXTOS PRÓPRIOS<small>EM BREVE</small></button>
+        <button class="btn btn-principal" data-acao="ir-jogar">JOGAR</button>
+        <button class="btn" data-ir="meu-texto">MEU TEXTO<small>DIGITE O QUE VOCÊ QUISER</small></button>
+        <button class="btn" data-ir="como-jogar">COMO JOGAR<small>CONTROLES, INIMIGOS E BÔNUS</small></button>
       </nav>
-      <p class="rodape">RECORDE <b id="menu-recorde">0</b></p>
+      <div class="menu-utilidades">
+        <button class="btn btn-mini btn-perfil" data-ir="escritor" id="menu-perfil">NÍVEL 1 · APRENDIZ ›</button>
+        <button class="btn btn-mini btn-engrenagem" data-ir="opcoes"><span class="engrenagem" aria-hidden="true"></span>OPÇÕES</button>
+        <p class="rodape">RECORDE <b id="menu-recorde">0</b></p>
+      </div>
     </section>
 
     <!-- ================= ESCOLHA DE MODO ================= -->
     <section id="tela-modo" class="tela" data-voltar="menu">
       <h2>ESCOLHA O MODO</h2>
+      <p class="subtitulo texto-escolhido" id="modo-texto" hidden></p>
       <nav class="menu">
-        <button class="btn" data-ir="dificuldade">SOBREVIVÊNCIA<small>BARRA DE VIDA. NÃO DEIXE AS PALAVRAS CHEGAREM.</small></button>
-        <button class="btn" data-acao="jogar" data-modo="zen">ZEN<small>INFINITO E SEM VIDA. SÓ DIGITE.</small></button>
+        <button class="btn" data-ir="dificuldade">SOBREVIVÊNCIA<small>BLOCOS DE VIDA. NÃO DEIXE OS BORRÕES CHEGAREM.</small></button>
+        <button class="btn" data-acao="jogar" data-modo="zen">ZEN<small>INFINITO E SEM VIDA. SÓ ESCREVA.</small></button>
         <button class="btn btn-opcao js-teclado" data-acao="alternar-teclado">TECLADO: ABNT2<small>COM ACENTOS E Ç</small></button>
-        <button class="btn btn-sec" data-ir="menu">VOLTAR</button>
+        <button class="btn btn-sec" data-acao="voltar-modo" id="modo-voltar">VOLTAR</button>
       </nav>
     </section>
 
@@ -39,42 +44,151 @@
       <h2>SOBREVIVÊNCIA</h2>
       <p class="subtitulo">ESCOLHA A DIFICULDADE</p>
       <nav class="menu">
-        <button class="btn" data-acao="jogar" data-modo="sobrevivencia" data-dif="facil">FÁCIL<small>PALAVRAS LENTAS, SEM PROJÉTEIS</small></button>
-        <button class="btn" data-acao="jogar" data-modo="sobrevivencia" data-dif="normal">NORMAL<small>INIMIGOS ATIRAM LETRAS</small></button>
+        <button class="btn" data-acao="jogar" data-modo="sobrevivencia" data-dif="facil">FÁCIL<small>BORRÕES LENTOS, SEM ATIRADORES</small></button>
+        <button class="btn" data-acao="jogar" data-modo="sobrevivencia" data-dif="normal">NORMAL<small>ATIRADORES CORROMPEM PALAVRAS</small></button>
         <button class="btn" data-acao="jogar" data-modo="sobrevivencia" data-dif="dificil">DIFÍCIL<small>RÁPIDO E SEM PERDÃO</small></button>
         <button class="btn btn-sec" data-ir="modo">VOLTAR</button>
       </nav>
     </section>
 
-    <!-- ================= COMO JOGAR ================= -->
+    <!-- ================= COMO JOGAR (manual ilustrado) ================= -->
+    <!-- O ensino principal é o tutorial da 1ª partida e as dicas na hora; aqui é só consulta. -->
     <section id="tela-como-jogar" class="tela" data-voltar="menu">
       <h2>COMO JOGAR</h2>
-      <ul class="lista">
-        <li>DIGITE AS PALAVRAS QUE DESCEM ANTES QUE ELAS ALCANCEM O MACACO.</li>
-        <li>A PRIMEIRA LETRA ESCOLHE O ALVO. TERMINE A PALAVRA PARA DESTRUÍ-LA.</li>
-        <li>O QUE VOCÊ DIGITA APARECE NO PAPEL DA MÁQUINA. BACKSPACE APAGA UMA LETRA; CTRL+BACKSPACE SOLTA A PALAVRA PARA MIRAR EM OUTRA.</li>
-        <li><span class="c-amarelo">SHIFT</span> TROCA DE ALVO A QUALQUER MOMENTO SEM PERDER O TRECHO JÁ DIGITADO — DEPOIS É SÓ DIGITAR A PRÓXIMA LETRA DELA.</li>
-        <li><span class="c-vermelho">PALAVRAS VERMELHAS</span> ATIRAM <span class="c-vermelho">LETRAS VERMELHAS</span>. DIGITE-AS PARA SE DEFENDER!</li>
-        <li>ERRAR ZERA O COMBO. NA SOBREVIVÊNCIA, TAMBÉM TIRA VIDA.</li>
-        <li>TECLADO <span class="c-amarelo">ABNT2</span> TRAZ PALAVRAS COM ACENTOS E Ç; <span class="c-amarelo">US</span> TRAZ TUDO SEM ACENTO. ESCOLHA NA TELA DE MODO OU EM OPÇÕES.</li>
-        <li>COMPLETE A <span class="c-rosa">PALAVRA ROSA</span> SEM ERROS PARA GANHAR USOS DE <span class="c-rosa">AUTO-COMPLETAR (TAB)</span> — ERRO COM ELA EM FOCO PERDE O PRÊMIO. COM 2 LETRAS DA PALAVRA EM FOCO, TAB TERMINA A PALAVRA.</li>
-        <li>COMPLETE A <span class="c-azul">PALAVRA AZUL</span> SEM ERROS PARA GANHAR UM <span class="c-azul">ESCUDO</span> (CUMULATIVO): APERTE <span class="c-azul">ESPAÇO</span> PARA SOLTAR UMA ONDA QUE EMPURRA AS PALAVRAS PERTO DO MACACO.</li>
-        <li>NO CELULAR, TOQUE NOS BOTÕES <span class="c-rosa">TAB</span> E <span class="c-azul">ESCUDO</span> NO RODAPÉ DA PARTIDA PARA USAR OS BÔNUS.</li>
-        <li>A <span class="c-verde">PALAVRA VERDE</span> COMPLETA SEM ERROS CURA <span class="c-verde">VIDA</span> NA HORA (SEM USOS, SEM TIMER).</li>
-        <li>ESC PAUSA A PARTIDA.</li>
-      </ul>
+      <nav class="abas" role="tablist">
+        <button class="btn btn-aba" data-acao="aba" data-aba="controles" role="tab">CONTROLES</button>
+        <button class="btn btn-aba" data-acao="aba" data-aba="inimigos" role="tab">INIMIGOS</button>
+        <button class="btn btn-aba" data-acao="aba" data-aba="bonus" role="tab">BÔNUS</button>
+      </nav>
+
+      <div class="painel" id="aba-controles">
+        <p class="painel-intro">DIGITE O TEXTO DA PÁGINA. CADA PALAVRA CERTA VIRA UM TIRO.</p>
+        <ul class="teclas">
+          <li><span class="tecla tecla-larga">ESPAÇO</span> PRÓXIMA PALAVRA (ATIRA)</li>
+          <li><span class="tecla tecla-larga">BACKSPACE</span> CORRIGE (VOLTA NA PALAVRA ERRADA)</li>
+          <li><span class="tecla">CTRL</span>+<span class="tecla tecla-larga">BACKSPACE</span> APAGA A PALAVRA</li>
+          <li><span class="tecla">TAB</span> COMPLETA A PALAVRA <span class="c-rosa">(BÔNUS ROSA)</span></li>
+          <li><span class="tecla">ENTER</span> ESCUDO <span class="c-azul">(BÔNUS AZUL)</span></li>
+          <li><span class="tecla">ESC</span> PAUSA</li>
+        </ul>
+      </div>
+
+      <div class="painel" id="aba-inimigos" hidden>
+        <div class="cartoes" id="almanaque"></div>
+        <p class="painel-intro" id="almanaque-contagem"></p>
+      </div>
+
+      <div class="painel" id="aba-bonus" hidden>
+        <ul class="bonus-lista">
+          <li><span class="palavra-exemplo c-rosa">macaco</span> SEM ERRO: +3 USOS DE <span class="tecla">TAB</span></li>
+          <li><span class="palavra-exemplo c-azul">teclado</span> SEM ERRO: +1 ESCUDO <span class="tecla">ENTER</span></li>
+          <li>NO CELULAR, TOQUE NOS BOTÕES <span class="c-rosa">TAB</span> E <span class="c-azul">ESCUDO</span> NO RODAPÉ</li>
+          <li><span class="palavra-exemplo c-verde">banana</span> SEM ERRO: +2 BLOCOS DE VIDA</li>
+          <li><span class="palavra-exemplo c-vermelho">erada</span> FECHAR A PALAVRA ERRADA CUSTA VIDA (CORRIJA ANTES DO ESPAÇO)</li>
+          <li><span class="palavra-exemplo c-amarelo">combo</span> 10 CERTAS: TIRO ×1,5 · 25: ×2</li>
+          <li><span class="palavra-exemplo c-laranja">pavio</span> PALAVRA COM TINTA: DIGITE ANTES DE EXPLODIR</li>
+        </ul>
+      </div>
+
+      <nav class="menu menu-linha">
+        <button class="btn" data-acao="ver-tutorial">VER TUTORIAL DE NOVO<small>APARECE NA PRÓXIMA PARTIDA</small></button>
+        <button class="btn btn-sec" data-ir="menu">VOLTAR</button>
+      </nav>
+    </section>
+
+    <!-- ================= MEU TEXTO ================= -->
+    <section id="tela-meu-texto" class="tela" data-voltar="menu">
+      <h2>MEU TEXTO</h2>
+      <p class="subtitulo">COLE OU ESCREVA UM TEXTO. CADA PARÁGRAFO VIRA UM CAPÍTULO.</p>
+      <div class="meu-texto">
+        <input id="mt-titulo" class="campo" type="text" maxlength="30" placeholder="TÍTULO (OPCIONAL)"
+               autocomplete="off" spellcheck="false">
+        <textarea id="mt-texto" class="campo" rows="8" maxlength="5000" spellcheck="false"
+                  placeholder="era uma vez um macaco que queria escrever..."></textarea>
+        <p id="mt-resumo" class="mt-resumo">0 PALAVRAS</p>
+        <p id="mt-aviso" class="mt-aviso" hidden></p>
+        <input type="file" id="mt-arquivo" accept=".txt,text/plain" hidden>
+      </div>
+      <nav class="menu menu-linha">
+        <button class="btn btn-principal" data-acao="mt-jogar" id="mt-jogar">JOGAR COM ESTE TEXTO</button>
+        <button class="btn btn-opcao" data-acao="mt-fim" id="mt-fim">FIM DO TEXTO: ENCERRAR</button>
+      </nav>
+      <nav class="menu menu-linha">
+        <button class="btn btn-sec" data-acao="mt-salvar" id="mt-salvar">SALVAR</button>
+        <button class="btn btn-sec" data-acao="mt-importar">IMPORTAR .TXT</button>
+        <button class="btn btn-sec" data-acao="mt-limpar">LIMPAR</button>
+      </nav>
+      <div class="mt-salvos-box" id="mt-salvos-box" hidden>
+        <h3>TEXTOS SALVOS</h3>
+        <div class="mt-salvos" id="mt-salvos"></div>
+      </div>
       <nav class="menu">
         <button class="btn btn-sec" data-ir="menu">VOLTAR</button>
+      </nav>
+    </section>
+
+    <!-- ================= ESCRITOR (progressão) ================= -->
+    <section id="tela-escritor" class="tela" data-voltar="menu">
+      <h2>O ESCRITOR</h2>
+      <p class="subtitulo" id="esc-titulo">NÍVEL 1 · APRENDIZ</p>
+      <span class="barra barra-xp"><span id="esc-xp-barra"></span></span>
+      <p class="rodape" id="esc-xp">0 / 100 XP</p>
+      <canvas id="esc-macaco" class="pixel" width="240" height="170"></canvas>
+      <p class="rodape" id="esc-proximo"></p>
+      <nav class="menu">
+        <button class="btn btn-opcao" data-acao="trocar-acessorio" id="btn-acessorio">ACESSÓRIO: NENHUM</button>
+        <button class="btn btn-opcao" data-acao="trocar-maquina" id="btn-maquina">MÁQUINA: CLÁSSICA</button>
+        <button class="btn" data-ir="biblioteca" id="btn-biblioteca">BIBLIOTECA<small>0/30 CAPÍTULOS</small></button>
+        <button class="btn btn-sec" data-ir="menu">VOLTAR</button>
+      </nav>
+    </section>
+
+    <!-- ================= BIBLIOTECA ================= -->
+    <section id="tela-biblioteca" class="tela" data-voltar="escritor">
+      <h2>BIBLIOTECA</h2>
+      <p class="subtitulo" id="bib-contagem">0/30 CAPÍTULOS</p>
+      <div class="biblioteca" id="bib-lista"></div>
+      <div class="manuscrito" id="bib-leitura" hidden>
+        <h3 id="bib-titulo"></h3>
+        <p id="bib-texto"></p>
+      </div>
+      <nav class="menu">
+        <button class="btn btn-sec" data-ir="escritor">VOLTAR</button>
       </nav>
     </section>
 
     <!-- ================= OPÇÕES ================= -->
     <section id="tela-opcoes" class="tela" data-voltar="menu">
       <h2>OPÇÕES</h2>
+      <nav class="abas" role="tablist">
+        <button class="btn btn-aba" data-acao="aba" data-aba="audio" role="tab">ÁUDIO</button>
+        <button class="btn btn-aba" data-acao="aba" data-aba="jogo" role="tab">JOGO</button>
+        <button class="btn btn-aba" data-acao="aba" data-aba="dados" role="tab">DADOS</button>
+      </nav>
+
+      <!-- linhas de ajuste: ↑/↓ escolhem, ←/→ (ou clique) mudam o valor -->
+      <div class="painel painel-opcoes" id="aba-audio">
+        <button class="btn ajuste" data-acao="alternar-som"><span>SOM</span><b data-valor="som">LIGADO</b></button>
+        <button class="btn ajuste" data-acao="volume" data-volume="musica"><span>MÚSICA</span><b data-valor="musica">80%</b></button>
+        <button class="btn ajuste" data-acao="volume" data-volume="efeitos"><span>EFEITOS</span><b data-valor="efeitos">100%</b></button>
+        <button class="btn btn-sec" data-acao="testar-som" id="btn-testar-som">TESTAR SOM<small>TOCA UMA NOTA E MOSTRA O ESTADO DO ÁUDIO</small></button>
+      </div>
+
+      <div class="painel painel-opcoes" id="aba-jogo" hidden>
+        <button class="btn ajuste" data-acao="alternar-teclado"><span>TECLADO<small data-desc="teclado"></small></span><b data-valor="teclado">ABNT2</b></button>
+        <button class="btn ajuste" data-acao="alternar-relatorio"><span>RELATÓRIO DA ONDA<small data-desc="relatorio"></small></span><b data-valor="relatorio">INTELIGENTE</b></button>
+        <button class="btn ajuste" data-acao="alternar-dicas"><span>DICAS NA HORA</span><b data-valor="dicas">LIGADAS</b></button>
+        <button class="btn btn-sec" data-acao="rever-dicas">REVER DICAS<small>MOSTRA DE NOVO AS DICAS JÁ VISTAS</small></button>
+        <button class="btn btn-sec" data-acao="ver-tutorial">VER TUTORIAL DE NOVO<small>APARECE NA PRÓXIMA PARTIDA</small></button>
+      </div>
+
+      <div class="painel painel-opcoes zona-perigo" id="aba-dados" hidden>
+        <p class="aviso-perigo">ESTAS AÇÕES NÃO TÊM VOLTA. CLIQUE DUAS VEZES PARA CONFIRMAR.</p>
+        <button class="btn btn-perigo" data-acao="apagar-recordes">APAGAR RECORDES<small>PONTUAÇÕES MÁXIMAS DE CADA MODO</small></button>
+        <button class="btn btn-perigo" data-acao="apagar-progresso">APAGAR PROGRESSO<small>NÍVEL, VISUAL, BIBLIOTECA E HISTÓRICO</small></button>
+      </div>
+
       <nav class="menu">
-        <button class="btn" data-acao="alternar-som" id="btn-som">SOM: LIGADO</button>
-        <button class="btn js-teclado" data-acao="alternar-teclado">TECLADO: ABNT2<small>COM ACENTOS E Ç</small></button>
-        <button class="btn" data-acao="apagar-recordes">APAGAR RECORDES</button>
         <button class="btn btn-sec" data-ir="menu">VOLTAR</button>
       </nav>
     </section>
@@ -87,7 +201,7 @@
         <span>ONDA <b id="hud-onda">1</b></span>
         <span>COMBO <b id="hud-combo">0</b></span>
         <span>WPM <b id="hud-wpm">0</b></span>
-        <span id="hud-vida-box">VIDA <span class="barra"><span id="hud-vida"></span></span></span>
+        <span id="hud-vida-box">VIDA <span class="blocos" id="hud-vida"></span><b id="hud-vida-num">10/10</b></span>
         <span class="hud-botoes">
           <button class="btn btn-mini" data-acao="teclado" id="btn-teclado" hidden>TECLADO</button>
           <button class="btn btn-mini" data-acao="pausar">PAUSA</button>
@@ -103,14 +217,17 @@
           <h2>PAUSA</h2>
           <nav class="menu">
             <button class="btn" data-acao="continuar">CONTINUAR</button>
-            <button class="btn" data-acao="encerrar">ENCERRAR PARTIDA</button>
+            <button class="btn ajuste ajuste-compacto" data-acao="volume" data-volume="musica"><span>MÚSICA</span><b data-valor="musica">80%</b></button>
+            <button class="btn ajuste ajuste-compacto" data-acao="volume" data-volume="efeitos"><span>EFEITOS</span><b data-valor="efeitos">100%</b></button>
+            <button class="btn" data-acao="pular-tutorial" id="btn-pular-tutorial" hidden>PULAR TUTORIAL</button>
+            <button class="btn" data-acao="encerrar" id="btn-encerrar">ENCERRAR PARTIDA</button>
             <button class="btn btn-sec" data-acao="sair-menu">MENU PRINCIPAL</button>
           </nav>
         </div>
       </div>
       <footer class="dicas">
         <span id="hud-bonus"></span>
-        <span>SHIFT: TROCAR DE ALVO · ESPAÇO: ESCUDO · BACKSPACE: APAGAR · ESC: PAUSA</span>
+        <span>ESPAÇO: PRÓXIMA PALAVRA · TAB: COMPLETAR · ENTER: ESCUDO · ESC: PAUSA</span>
       </footer>
     </section>
 
@@ -129,6 +246,26 @@
         <div><dt>TEMPO</dt><dd id="res-tempo">0:00</dd></div>
         <div><dt>RECORDE</dt><dd id="res-melhor">0</dd></div>
       </dl>
+      <div class="escritor">
+        <div class="escritor-xp">
+          <p><span id="res-nivel">NÍVEL 1 · APRENDIZ</span> <b id="res-xp-ganho">+0 XP</b></p>
+          <span class="barra barra-xp"><span id="res-xp-barra"></span></span>
+          <p id="res-xp-texto" class="escritor-detalhe">0 / 100 XP</p>
+          <p id="res-subiu" class="escritor-destaque" hidden>SUBIU DE NÍVEL!</p>
+          <p id="res-desbloqueio" class="escritor-detalhe c-verde" hidden></p>
+          <p id="res-capitulos" class="escritor-detalhe c-azul" hidden></p>
+        </div>
+        <div class="escritor-wpm">
+          <h3>WPM · ÚLTIMAS PARTIDAS</h3>
+          <canvas id="res-historico" class="pixel" width="240" height="64"></canvas>
+          <p id="res-media" class="escritor-detalhe"></p>
+        </div>
+      </div>
+      <div class="ondas-box" id="res-ondas-box" hidden>
+        <h3>ONDA A ONDA · WPM</h3>
+        <canvas id="res-ondas" class="pixel" width="480" height="64"></canvas>
+        <p id="res-ondas-legenda" class="escritor-detalhe"></p>
+      </div>
       <div class="manuscrito">
         <h3>O MANUSCRITO DO MACACO</h3>
         <p id="res-texto"></p>
@@ -136,6 +273,7 @@
       </div>
       <nav class="menu menu-linha">
         <button class="btn" data-acao="jogar-novamente">JOGAR DE NOVO</button>
+        <button class="btn btn-sec" data-ir="escritor" id="res-ver-escritor" hidden>VER ESCRITOR</button>
         <button class="btn btn-sec" data-ir="menu">MENU</button>
       </nav>
     </section>
@@ -145,8 +283,11 @@
   <!-- Ordem importa: scripts clássicos compartilham o namespace global TTT -->
   <!-- Dados e configurações -->
   <script src="_Project/ScriptableObjects/config.js"></script>
-  <script src="_Project/ScriptableObjects/palavras.js"></script>
+  <script src="_Project/ScriptableObjects/textos.js"></script>
   <script src="_Project/ScriptableObjects/bonus.js"></script>
+  <script src="_Project/ScriptableObjects/progressao.js"></script>
+  <script src="_Project/ScriptableObjects/tutorial.js"></script>
+  <script src="_Project/ScriptableObjects/dicas.js"></script>
   <!-- Núcleo (serviços genéricos) -->
   <script src="_Project/Scripts/nucleo/armazenamento.js"></script>
   <script src="_Project/Scripts/nucleo/texto.js"></script>
@@ -155,13 +296,16 @@
   <!-- Assets (sprites e sons) -->
   <script src="_Project/Sprites/macaco.js"></script>
   <script src="_Project/Audio/efeitos.js"></script>
+  <script src="_Project/Audio/musica.js"></script>
   <!-- Jogo -->
   <script src="_Project/Prefabs/entidades.js"></script>
   <script src="_Project/Scripts/jogo/sprites.js"></script>
   <script src="_Project/Scripts/jogo/bonus.js"></script>
+  <script src="_Project/Scripts/jogo/pagina.js"></script>
   <script src="_Project/Scripts/jogo/jogo.js"></script>
   <!-- Interface e inicialização -->
   <script src="_Project/Scripts/ui/menu-macaco.js"></script>
+  <script src="_Project/Scripts/ui/meu-texto.js"></script>
   <script src="_Project/Scripts/main.js"></script>
 </body>
 </html>

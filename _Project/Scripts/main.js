@@ -4,7 +4,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
 
-  let ultimaPartida = { modo: 'sobrevivencia', dif: 'normal' };
+  let ultimaPartida = { modo: 'sobrevivencia', dif: 'normal', texto: null };
+  let textoEscolhido = null;   // { titulo, texto, repetir } vindo da tela MEU TEXTO (null = textos do jogo)
   let bloqueioTeclado = 0; // evita "Enter/Espaço" acidental ao cair nos resultados
 
   // ---------------- layout do teclado (ABNT2 / US) ----------------
@@ -31,11 +32,14 @@
     for (const btn of document.querySelectorAll('.js-teclado')) {
       btn.innerHTML = `TECLADO: ${t.nome}<small>${t.descricao}</small>`;
     }
+    atualizarOpcoes();
   }
 
   const jogo = new TTT.Jogo($('jogo'), {
     aoAtualizarHud: atualizarHud,
     aoFim: (resultado) => TTT.Telas.ir('resultados', resultado),
+    // tutorial da 1ª partida concluído (ou pulado): não aparece de novo
+    aoTutorialConcluido: () => TTT.Armazenamento.gravar('viuTutorial', true),
   });
 
   if (TTT.DEBUG) TTT.jogoAtual = jogo; // acesso pelo console para testes
@@ -63,12 +67,35 @@
         .join('');
     }
 
-    const pct = (h.vida / TTT.VIDA_MAXIMA) * 100;
-    if (cacheHud.vida !== pct) {
-      cacheHud.vida = pct;
-      $('hud-vida').style.width = `${pct}%`;
-      $('hud-vida').classList.toggle('baixa', pct <= 30);
+    atualizarVida(h.vida, h.vidaMax);
+  }
+
+  // Vida em blocos: um <span> por bloco (cheio / meio / vazio). Os que mudaram
+  // piscam: vermelho ao perder, amarelo ao ganhar. Com 3 ou menos, pulsam.
+  function atualizarVida(vida, maximo) {
+    const caixa = $('hud-vida');
+    if (cacheHud.vidaMax !== maximo) {
+      cacheHud.vidaMax = maximo;
+      cacheHud.vida = vida;
+      caixa.innerHTML = '<span class="bloco"></span>'.repeat(Math.ceil(maximo));
     }
+    const anterior = cacheHud.vida;
+    if (anterior === vida && caixa.dataset.pronto) return;
+    caixa.dataset.pronto = '1';
+    cacheHud.vida = vida;
+
+    const blocos = caixa.children;
+    for (let i = 0; i < blocos.length; i++) {
+      const estado = vida >= i + 1 ? 'cheio' : vida >= i + 0.5 ? 'meio' : 'vazio';
+      const antes = anterior >= i + 1 ? 2 : anterior >= i + 0.5 ? 1 : 0;
+      const agora = estado === 'cheio' ? 2 : estado === 'meio' ? 1 : 0;
+      const b = blocos[i];
+      b.className = `bloco ${estado}`;
+      if (agora < antes) { void b.offsetWidth; b.classList.add('perdeu'); }
+      else if (agora > antes) { void b.offsetWidth; b.classList.add('ganhou'); }
+    }
+    caixa.classList.toggle('vida-baixa', vida <= 3);
+    $('hud-vida-num').textContent = `${String(vida).replace('.', ',')}/${maximo}`;
   }
 
   // ---------------- teclado virtual (celular / tablet) ----------------
@@ -94,12 +121,8 @@
     entrada.focus();
   }
 
-  // espaço do teclado virtual = mesma tecla de espaço do físico (solta o escudo)
   function enviarTexto(texto) {
-    for (const ch of texto) {
-      if (ch === ' ') jogo.usarEscudo();
-      else jogo.teclar(ch);
-    }
+    for (const ch of texto) jogo.teclar(ch); // o espaço fecha a palavra
   }
 
   entrada.addEventListener('compositionstart', () => { composto = 0; });
@@ -122,7 +145,8 @@
     }
 
     if (ativo) {
-      if (tipo.startsWith('delete')) jogo.apagar(tipo === 'deleteWordBackward');
+      if (tipo === 'insertLineBreak') jogo.usarEscudo();
+      else if (tipo.startsWith('delete')) jogo.apagar(tipo === 'deleteWordBackward');
       else if (e.data) enviarTexto(e.data);
       else if (entrada.value.length < SENTINELA.length) jogo.apagar(); // navegador sem inputType
     }
@@ -131,7 +155,9 @@
 
   // tocar na área do jogo (re)abre o teclado
   $('palco').addEventListener('click', () => {
-    if (TTT.Telas.atual === 'jogo' && !jogo.pausado) abrirTeclado();
+    if (TTT.Telas.atual !== 'jogo' || jogo.pausado) return;
+    jogo.continuarRelatorio(); // relatório da onda na tela: tocar também continua
+    abrirTeclado();
   });
 
   // Chips de bônus do rodapé (TAB ×N / ESCUDO ×N) também são botões: tocar usa o bônus.
@@ -156,11 +182,15 @@
   // ---------------- pausa ----------------
   function pausar() {
     if (!jogo.pausar()) return;
+    TTT.Audio.abafar(true); // música abafada enquanto pausado
+    atualizarOpcoes();      // volumes na pausa
+    $('btn-pular-tutorial').hidden = !jogo.tutorial; // só enquanto o tutorial da 1ª partida está ativo
     $('overlay-pausa').hidden = false;
     $('overlay-pausa').querySelector('.btn').focus(); // tira o foco do input: fecha o teclado virtual
   }
 
   function despausar() {
+    TTT.Audio.abafar(false);
     $('overlay-pausa').hidden = true;
     document.activeElement?.blur();
     jogo.continuar();
@@ -169,9 +199,40 @@
 
   // ---------------- ações dos botões ----------------
   const acoes = {
+    // JOGAR do menu: textos do jogo
+    'ir-jogar'() {
+      textoEscolhido = null;
+      TTT.Telas.ir('modo');
+    },
+    'voltar-modo'() { TTT.Telas.ir(textoEscolhido ? 'meu-texto' : 'menu'); },
     jogar(btn) {
-      ultimaPartida = { modo: btn.dataset.modo, dif: btn.dataset.dif || 'normal' };
+      ultimaPartida = { modo: btn.dataset.modo, dif: btn.dataset.dif || 'normal', texto: textoEscolhido };
       TTT.Telas.ir('jogo', ultimaPartida);
+    },
+    'pular-tutorial'() {
+      jogo.pularTutorial();
+      despausar();
+    },
+    'ver-tutorial'(btn) {
+      TTT.Armazenamento.gravar('viuTutorial', false);
+      btn.innerHTML = 'TUTORIAL LIGADO<small>APARECE NA PRÓXIMA PARTIDA</small>';
+    },
+    aba(btn) { mostrarAba(btn.dataset.aba, btn.closest('.tela')); },
+    // relatório ao fim da onda: inteligente <-> sempre esperar <-> automático
+    'alternar-relatorio'(btn, dir = 1) {
+      const modos = TTT.RELATORIO_ONDA.modos;
+      const atual = TTT.Armazenamento.ler('relatorioOnda', 'inteligente');
+      const i = modos.findIndex((m) => m.id === atual);
+      TTT.Armazenamento.gravar('relatorioOnda', modos[(i + dir + modos.length) % modos.length].id);
+      atualizarOpcoes();
+    },
+    'alternar-dicas'() {
+      TTT.Armazenamento.gravar('dicasLigadas', !TTT.Armazenamento.dicasLigadas());
+      atualizarOpcoes();
+    },
+    'rever-dicas'(btn) {
+      TTT.Armazenamento.reverDicas();
+      btn.innerHTML = 'DICAS LIBERADAS<small>VÃO APARECER DE NOVO NAS PARTIDAS</small>';
     },
     'jogar-novamente'() { TTT.Telas.ir('jogo', ultimaPartida); },
     continuar() { despausar(); },
@@ -189,15 +250,61 @@
       TTT.Audio.ligado = !TTT.Audio.ligado;
       atualizarOpcoes();
     },
-    'alternar-teclado'() {
+    // diagnóstico (útil no Safari): toca notas e mostra o estado do áudio no botão
+    // 1º bipe: direto na saída (sem o mixer). 2º: acorde pelo mixer do jogo.
+    'testar-som'(btn) {
+      TTT.Audio.garantir();
+      TTT.Audio.bipeDireto();
+      setTimeout(() => TTT.Audio.combo10(), 700);
+      TTT.Musica.tocar('menu');
+      setTimeout(() => {
+        btn.innerHTML = `TESTAR SOM<small>1º BIPE: DIRETO · 2º: PELO JOGO<br>${TTT.Audio.diagnostico()}<br>${TTT.Audio.mixer()}</small>`;
+      }, 900);
+    },
+    // MÚSICA / EFEITOS em passos de 10%: clique avança (e dá a volta); ←/→ descem/sobem sem dar a volta
+    volume(btn, dir) {
+      const qual = btn.dataset.volume;
+      const atual = Math.round(TTT.Audio.volume(qual) * 10);
+      const novo = dir == null ? (atual >= 10 ? 0 : atual + 1) : Math.max(0, Math.min(10, atual + dir));
+      TTT.Audio.definirVolume(qual, novo / 10);
+      if (qual === 'efeitos') TTT.Audio.acerto(5); // amostra do volume novo
+      atualizarOpcoes();
+    },
+    'alternar-teclado'(btn, dir = 1) {
       const ids = Object.keys(TTT.TECLADOS);
-      teclado = ids[(ids.indexOf(teclado) + 1) % ids.length];
+      teclado = ids[(ids.indexOf(teclado) + dir + ids.length) % ids.length];
       TTT.Armazenamento.gravar('teclado', teclado);
       atualizarBotoesTeclado();
     },
+    // ações destrutivas: o primeiro clique só arma o botão
     'apagar-recordes'(btn) {
+      if (!btn.dataset.armado) {
+        btn.dataset.armado = '1';
+        btn.innerHTML = 'TEM CERTEZA?<small>CLIQUE DE NOVO PARA APAGAR OS RECORDES</small>';
+        return;
+      }
       TTT.Armazenamento.apagarRecordes();
-      btn.textContent = 'RECORDES APAGADOS';
+      delete btn.dataset.armado;
+      btn.innerHTML = 'RECORDES APAGADOS';
+    },
+    // pede confirmação: o primeiro clique só arma o botão
+    'apagar-progresso'(btn) {
+      if (!btn.dataset.armado) {
+        btn.dataset.armado = '1';
+        btn.innerHTML = 'TEM CERTEZA?<small>CLIQUE DE NOVO PARA APAGAR</small>';
+        return;
+      }
+      TTT.Armazenamento.apagarProgresso();
+      delete btn.dataset.armado;
+      btn.innerHTML = 'PROGRESSO APAGADO';
+    },
+    'trocar-acessorio'() { trocarVisual('acessorio', TTT.PROGRESSAO.ACESSORIOS); },
+    'trocar-maquina'() { trocarVisual('maquina', TTT.PROGRESSAO.MAQUINAS); },
+    'ler-capitulo'(btn) {
+      const t = TTT.TEXTOS[Number(btn.dataset.indice)];
+      $('bib-titulo').textContent = t.titulo.toUpperCase();
+      $('bib-texto').textContent = t.texto;
+      $('bib-leitura').hidden = false;
     },
   };
 
@@ -218,6 +325,8 @@
   TTT.Telas.registrar('menu', {
     aoEntrar() {
       $('menu-recorde').textContent = TTT.Armazenamento.maiorRecorde();
+      const { nivel } = TTT.PROGRESSAO.nivelDe(TTT.Armazenamento.perfil().xp);
+      $('menu-perfil').textContent = `NÍVEL ${nivel} · ${TTT.PROGRESSAO.tituloDe(nivel)} ›`;
       TTT.MenuMacaco.iniciar();
     },
     aoSair() { TTT.MenuMacaco.parar(); },
@@ -225,8 +334,22 @@
 
   TTT.Telas.registrar('opcoes', {
     aoEntrar() {
+      const tela = $('tela-opcoes');
       atualizarOpcoes();
-      document.querySelector('[data-acao="apagar-recordes"]').textContent = 'APAGAR RECORDES';
+      mostrarAba('audio', tela);
+      // textos originais (depois de "TEM CERTEZA?", "SALVO", diagnóstico...)
+      const textos = {
+        'apagar-recordes': 'APAGAR RECORDES<small>PONTUAÇÕES MÁXIMAS DE CADA MODO</small>',
+        'apagar-progresso': 'APAGAR PROGRESSO<small>NÍVEL, VISUAL, BIBLIOTECA E HISTÓRICO</small>',
+        'rever-dicas': 'REVER DICAS<small>MOSTRA DE NOVO AS DICAS JÁ VISTAS</small>',
+        'ver-tutorial': 'VER TUTORIAL DE NOVO<small>APARECE NA PRÓXIMA PARTIDA</small>',
+        'testar-som': 'TESTAR SOM<small>TOCA UMA NOTA E MOSTRA O ESTADO DO ÁUDIO</small>',
+      };
+      for (const [acao, html] of Object.entries(textos)) {
+        const btn = tela.querySelector(`[data-acao="${acao}"]`);
+        delete btn.dataset.armado;
+        btn.innerHTML = html;
+      }
     },
   });
 
@@ -234,11 +357,26 @@
     semFocoAutomatico: true,
     aoEntrar(partida) {
       const modo = TTT.MODOS[partida.modo];
-      const dif = TTT.DIFICULDADES[partida.dif];
-      $('hud-modo').textContent = modo.temVida ? `${modo.nome} · ${dif.nome}` : modo.nome;
+      const dif = TTT.DIFICULDADES[partida.dif] || TTT.DIFICULDADES.normal;
+      const nomeModo = partida.texto ? 'MEU TEXTO' : modo.nome;
+      $('hud-modo').textContent = modo.temVida ? `${nomeModo} · ${dif.nome}` : `${nomeModo}${partida.texto ? ' · ZEN' : ''}`;
       $('hud-vida-box').hidden = !modo.temVida;
+      // nova partida: remonta os blocos sem piscar
+      delete cacheHud.vidaMax;
+      delete $('hud-vida').dataset.pronto;
       $('overlay-pausa').hidden = true;
-      jogo.iniciar(partida.modo, partida.dif, teclado);
+      // o texto do jogador é preparado com o teclado atual (com ou sem acentos)
+      const fonte = partida.texto;
+      const textoProprio = fonte ? {
+        titulo: fonte.titulo,
+        repetir: fonte.repetir,
+        capitulos: TTT.Texto.prepararProprio(fonte.texto, {
+          acentos: TTT.TECLADOS[teclado].acentos, titulo: fonte.titulo,
+        }).capitulos,
+      } : null;
+      // primeira partida (ou "VER TUTORIAL DE NOVO"): 3 cartões antes das ondas
+      const tutorial = !TTT.Armazenamento.ler('viuTutorial', false);
+      jogo.iniciar(partida.modo, partida.dif, teclado, textoProprio, { tutorial });
       abrirTeclado(); // ainda dentro do clique em "JOGAR": o celular permite abrir o teclado
     },
     aoSair() { jogo.parar(); },
@@ -249,15 +387,258 @@
     aoEntrar: mostrarResultados,
   });
 
+  TTT.Telas.registrar('escritor', { aoEntrar: mostrarEscritor });
+
+  // ---------------- MEU TEXTO ----------------
+  Object.assign(acoes, TTT.MeuTexto.acoes);
+  TTT.MeuTexto.configurar({
+    acentos: () => TTT.TECLADOS[teclado].acentos,
+    jogar(texto) {
+      textoEscolhido = texto;
+      TTT.Telas.ir('modo');
+    },
+  });
+  TTT.Telas.registrar('meu-texto', {
+    semFocoAutomatico: true,
+    aoEntrar: () => TTT.MeuTexto.aoEntrar(),
+    aoSair: () => TTT.MeuTexto.aoSair(),
+  });
+
+  // Escolha do modo: com texto próprio, mostra qual é e o VOLTAR volta para MEU TEXTO
+  TTT.Telas.registrar('modo', {
+    aoEntrar() {
+      $('modo-texto').hidden = !textoEscolhido;
+      $('modo-texto').textContent = textoEscolhido ? `TEXTO: ${textoEscolhido.titulo}` : '';
+      $('tela-modo').dataset.voltar = textoEscolhido ? 'meu-texto' : 'menu';
+    },
+  });
+
+  // ---------------- onboarding ----------------
+  // Abas (manual e opções): mostra o painel "aba-<id>" da tela e marca a aba
+  function mostrarAba(id, tela) {
+    if (!tela) return;
+    for (const btn of tela.querySelectorAll('.btn-aba')) {
+      const ativa = btn.dataset.aba === id;
+      btn.classList.toggle('ativa', ativa);
+      btn.setAttribute('aria-selected', ativa);
+    }
+    for (const painel of tela.querySelectorAll('.painel')) {
+      painel.hidden = painel.id !== `aba-${id}`;
+    }
+    if (id === 'inimigos') montarAlmanaque();
+  }
+
+  // cartões dos borrões: sprite + 1 linha; os ainda não encontrados ficam "???"
+  function montarAlmanaque() {
+    const vistos = new Set(TTT.Armazenamento.tiposEncontrados());
+    const caixa = $('almanaque');
+    caixa.innerHTML = '';
+    for (const item of TTT.ALMANAQUE) {
+      const visto = vistos.has(item.tipo);
+      const cartao = document.createElement('div');
+      cartao.className = `cartao${visto ? '' : ' cartao-oculto'}`;
+      const tela = document.createElement('canvas');
+      tela.width = 72;
+      tela.height = 72;
+      tela.className = 'pixel';
+      const c = tela.getContext('2d');
+      const vida = item.tipo === 'grande' ? 24 : 12;
+      const a = new TTT.Inimigo({ x: 36, y: 40, vel: 0, vida, tipo: item.tipo, camadas: item.tipo === 'carimbo' ? 3 : 0 });
+      TTT.Jogo.desenharBorrao(c, a, 0);
+      if (!visto) {
+        // silhueta: pinta tudo o que foi desenhado de uma cor só
+        c.globalCompositeOperation = 'source-atop';
+        c.fillStyle = TTT.CORES.cinzaEscuro;
+        c.fillRect(0, 0, tela.width, tela.height);
+      }
+      const nome = document.createElement('h3');
+      nome.textContent = visto ? item.nome : '???';
+      const texto = document.createElement('p');
+      texto.textContent = visto ? item.texto : 'AINDA NÃO ENCONTRADO.';
+      cartao.append(tela, nome, texto);
+      caixa.appendChild(cartao);
+    }
+    $('almanaque-contagem').textContent = `ENCONTRADOS: ${vistos.size}/${TTT.ALMANAQUE.length}`;
+  }
+
+  TTT.Telas.registrar('como-jogar', {
+    aoEntrar() {
+      mostrarAba('controles', $('tela-como-jogar'));
+      $('tela-como-jogar').querySelector('[data-acao="ver-tutorial"]').innerHTML =
+        'VER TUTORIAL DE NOVO<small>APARECE NA PRÓXIMA PARTIDA</small>';
+    },
+  });
+  // setas trocam de aba: focar uma aba já a mostra
+  for (const btn of document.querySelectorAll('.btn-aba')) {
+    btn.addEventListener('focus', () => mostrarAba(btn.dataset.aba, btn.closest('.tela')));
+  }
+  TTT.Telas.registrar('biblioteca', { aoEntrar: mostrarBiblioteca });
+
+  // ---------------- progressão ----------------
+  // largura da barra de XP; com animar=false pula a transição (posição inicial)
+  function barraXp(el, n, animar = true) {
+    el.classList.toggle('sem-transicao', !animar);
+    el.style.width = `${Math.round((n.xpNoNivel / n.xpProximo) * 100)}%`;
+  }
+
+  function mostrarEscritor() {
+    const P = TTT.PROGRESSAO;
+    const perfil = TTT.Armazenamento.perfil();
+    const n = P.nivelDe(perfil.xp);
+    $('esc-titulo').textContent = `NÍVEL ${n.nivel} · ${P.tituloDe(n.nivel)}`;
+    barraXp($('esc-xp-barra'), n, false);
+    $('esc-xp').textContent = `${n.xpNoNivel} / ${n.xpProximo} XP`;
+    const prox = P.proximoDesbloqueio(n.nivel);
+    $('esc-proximo').textContent = prox ? `PRÓXIMO: ${prox.nome} NO NÍVEL ${prox.nivel}` : 'TUDO DESBLOQUEADO!';
+
+    const contar = (lista) => `${lista.filter((i) => i.nivel <= n.nivel).length}/${lista.length} LIBERADOS`;
+    $('btn-acessorio').innerHTML = `ACESSÓRIO: ${P.acessorio(perfil.acessorio).nome}<small>${contar(P.ACESSORIOS)}</small>`;
+    $('btn-maquina').innerHTML = `MÁQUINA: ${P.maquina(perfil.maquina).nome}<small>${contar(P.MAQUINAS)}</small>`;
+    $('btn-biblioteca').innerHTML =
+      `BIBLIOTECA<small>${TTT.Armazenamento.capitulosConcluidos().length}/${TTT.TEXTOS.length} CAPÍTULOS</small>`;
+
+    const canvas = $('esc-macaco');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    TTT.Sprites.desenharCena(ctx, canvas.width / 2, canvas.height - 4, 4, {
+      texto: P.tituloDe(n.nivel).toLowerCase(), acessorio: perfil.acessorio, maquina: perfil.maquina,
+    });
+  }
+
+  // passa para o próximo item liberado (pula os travados)
+  function trocarVisual(campo, lista) {
+    const perfil = TTT.Armazenamento.perfil();
+    const { nivel } = TTT.PROGRESSAO.nivelDe(perfil.xp);
+    const liberados = lista.filter((i) => i.nivel <= nivel);
+    const atual = liberados.findIndex((i) => i.id === perfil[campo]);
+    const proximo = liberados[(atual + 1) % liberados.length];
+    TTT.Armazenamento.escolherVisual({ [campo]: proximo.id });
+    mostrarEscritor();
+    $(campo === 'acessorio' ? 'btn-acessorio' : 'btn-maquina').focus();
+  }
+
+  function mostrarBiblioteca() {
+    const lidos = new Set(TTT.Armazenamento.capitulosConcluidos());
+    $('bib-contagem').textContent = `${lidos.size}/${TTT.TEXTOS.length} CAPÍTULOS`;
+    $('bib-leitura').hidden = true;
+    const lista = $('bib-lista');
+    lista.innerHTML = '';
+    TTT.TEXTOS.forEach((t, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-capitulo';
+      if (lidos.has(i)) {
+        btn.dataset.acao = 'ler-capitulo';
+        btn.dataset.indice = i;
+        btn.textContent = `${i + 1}. ${t.titulo.toUpperCase()}`;
+      } else {
+        btn.disabled = true;
+        btn.textContent = `${i + 1}. ???`;
+      }
+      lista.appendChild(btn);
+    });
+  }
+
+  function mostrarProgresso(r) {
+    const P = TTT.PROGRESSAO;
+    const p = TTT.Armazenamento.registrarPartida(r);
+    const subiu = p.depois.nivel > p.antes.nivel;
+    $('res-nivel').textContent = `NÍVEL ${p.depois.nivel} · ${P.tituloDe(p.depois.nivel)}`;
+    $('res-xp-ganho').textContent = `+${p.ganho} XP`;
+    $('res-xp-texto').textContent = `${p.depois.xpNoNivel} / ${p.depois.xpProximo} XP`;
+    $('res-subiu').hidden = !subiu;
+    $('res-subiu').textContent = subiu ? `SUBIU PARA O NÍVEL ${p.depois.nivel}!` : '';
+    $('res-desbloqueio').hidden = !p.desbloqueados.length;
+    $('res-desbloqueio').textContent = `DESBLOQUEADO: ${p.desbloqueados.map((d) => d.nome).join(', ')} (VEJA EM ESCRITOR)`;
+    $('res-ver-escritor').hidden = !p.desbloqueados.length;
+    $('res-capitulos').hidden = !p.novosCapitulos;
+    $('res-capitulos').textContent = `NOVOS CAPÍTULOS NA BIBLIOTECA: ${p.novosCapitulos}`;
+
+    // barra: parte de onde estava (ou do zero, se subiu de nível) e anda até o novo valor
+    const barra = $('res-xp-barra');
+    barraXp(barra, subiu ? { xpNoNivel: 0, xpProximo: 1 } : p.antes, false);
+    void barra.offsetWidth; // aplica a posição inicial antes de animar
+    requestAnimationFrame(() => barraXp(barra, p.depois));
+
+    desenharHistorico(p.entrouNoHistorico);
+  }
+
+  // Evolução da rodada: uma barra por onda (WPM), na cor da nota da onda
+  function desenharOndas(ondas) {
+    $('res-ondas-box').hidden = ondas.length < 2;
+    if (ondas.length < 2) return;
+    const canvas = $('res-ondas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const maior = Math.max(10, ...ondas.map((o) => o.wpm));
+    const passo = canvas.width / Math.max(ondas.length, 12);
+    ondas.forEach((o, i) => {
+      const alt = Math.max(2, Math.round((o.wpm / maior) * (canvas.height - 6)));
+      ctx.fillStyle = TTT.CORES[o.cor] || TTT.CORES.cinza;
+      ctx.fillRect(Math.round(i * passo + 1), canvas.height - alt, Math.max(2, Math.round(passo - 3)), alt);
+    });
+    // melhor onda: nota primeiro (S > A > B > C), depois WPM
+    const ordem = TTT.RELATORIO_ONDA.notas.map((n) => n.nota);
+    const melhor = ondas.slice().sort((a, b) => ordem.indexOf(a.nota) - ordem.indexOf(b.nota) || b.wpm - a.wpm)[0];
+    const contagem = ordem
+      .map((n) => [n, ondas.filter((o) => o.nota === n).length])
+      .filter(([, q]) => q)
+      .map(([n, q]) => `${n}×${q}`)
+      .join(' ');
+    $('res-ondas-legenda').textContent =
+      `MELHOR ONDA: ${melhor.onda} (${melhor.nota}, ${melhor.wpm} WPM) · NOTAS: ${contagem}`;
+  }
+
+  // barras com o WPM das últimas partidas; a desta partida em amarelo
+  function desenharHistorico(incluiAtual) {
+    const canvas = $('res-historico');
+    const ctx = canvas.getContext('2d');
+    const lista = TTT.Armazenamento.historico();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!lista.length) {
+      $('res-media').textContent = 'JOGUE MAIS PARA VER SUA EVOLUÇÃO';
+      return;
+    }
+    const maior = Math.max(10, ...lista.map((h) => h.wpm));
+    const passo = canvas.width / 20;
+    lista.forEach((h, i) => {
+      const alt = Math.max(2, Math.round((h.wpm / maior) * (canvas.height - 6)));
+      const atual = incluiAtual && i === lista.length - 1;
+      ctx.fillStyle = atual ? TTT.CORES.amarelo : TTT.CORES.azulClaro;
+      ctx.fillRect(Math.round(i * passo + 1), canvas.height - alt, Math.max(2, Math.round(passo - 3)), alt);
+    });
+    const ultimas = lista.slice(-10);
+    const media = Math.round(ultimas.reduce((s, h) => s + h.wpm, 0) / ultimas.length);
+    $('res-media').textContent = `MÉDIA DAS ÚLTIMAS ${ultimas.length}: ${media} WPM`;
+  }
+
+  // Preenche os valores das linhas de ajuste (OPÇÕES e pausa): [data-valor] e [data-desc]
   function atualizarOpcoes() {
-    $('btn-som').textContent = `SOM: ${TTT.Audio.ligado ? 'LIGADO' : 'DESLIGADO'}`;
+    const id = TTT.Armazenamento.ler('relatorioOnda', 'inteligente');
+    const modo = TTT.RELATORIO_ONDA.modos.find((m) => m.id === id) || TTT.RELATORIO_ONDA.modos[0];
+    const t = TTT.TECLADOS[teclado];
+    const valores = {
+      som: TTT.Audio.ligado ? 'LIGADO' : 'DESLIGADO',
+      musica: `${Math.round(TTT.Audio.volume('musica') * 100)}%`,
+      efeitos: `${Math.round(TTT.Audio.volume('efeitos') * 100)}%`,
+      dicas: TTT.Armazenamento.dicasLigadas() ? 'LIGADAS' : 'DESLIGADAS',
+      relatorio: modo.nome,
+      teclado: t.nome,
+    };
+    const descricoes = { relatorio: modo.descricao, teclado: t.descricao };
+    for (const el of document.querySelectorAll('[data-valor]')) el.textContent = valores[el.dataset.valor] ?? '';
+    for (const el of document.querySelectorAll('[data-desc]')) el.textContent = descricoes[el.dataset.desc] ?? '';
   }
 
   function mostrarResultados(r) {
-    const { recorde, novo } = TTT.Armazenamento.registrarPontuacao(r.modo, r.dificuldade, r.pontos);
+    // texto próprio não conta para o recorde (textos diferentes não são comparáveis)
+    const { recorde, novo } = r.textoProprio
+      ? { recorde: TTT.Armazenamento.recorde(r.modo, r.dificuldade), novo: false }
+      : TTT.Armazenamento.registrarPontuacao(r.modo, r.dificuldade, r.pontos);
 
-    $('res-titulo').textContent = r.motivo === 'derrota' ? 'FIM DE JOGO' : 'PARTIDA ENCERRADA';
+    $('res-titulo').textContent = r.motivo === 'concluiu' ? 'MANUSCRITO CONCLUÍDO!'
+      : r.motivo === 'derrota' ? 'FIM DE JOGO' : 'PARTIDA ENCERRADA';
     const partes = r.modo === 'zen' ? [r.modoNome] : [r.modoNome, r.dificuldadeNome];
+    if (r.textoProprio) partes.unshift(`MEU TEXTO: ${r.textoProprio.titulo}`);
     $('res-sub').textContent = [...partes, `TECLADO ${r.tecladoNome}`].join(' · ');
     $('res-recorde').hidden = !novo;
     $('res-pontos').textContent = r.pontos;
@@ -268,6 +649,8 @@
     $('res-combo').textContent = r.maiorCombo;
     $('res-tempo').textContent = TTT.Texto.formatarTempo(r.tempo);
     $('res-melhor').textContent = recorde;
+    mostrarProgresso(r);
+    desenharOndas(r.ondas || []);
 
     // O tema: quão improvável seria um macaco digitar isso por acaso?
     const texto = r.manuscrito.join(' ');
@@ -299,14 +682,19 @@
     if (TTT.Telas.atual === 'jogo' && !jogo.pausado) {
       if (e.key === 'Escape') { e.preventDefault(); pausar(); return; }
       if (e.key === 'Tab') { e.preventDefault(); jogo.autocompletar(); return; }
-      if (e.key === 'Shift') { jogo.desfocar(); return; } // troca de alvo mantendo o progresso
+      if (e.key === 'Enter') { e.preventDefault(); jogo.usarEscudo(); return; } // libera a onda do escudo
       // com o campo do teclado virtual focado, letras, espaço e Backspace chegam pelo evento
       // "input" (no Android o keydown nem sempre impede o caractere; tratar aqui contaria 2x)
       if (e.target === entrada) return;
-      if (e.key === ' ') { e.preventDefault(); jogo.usarEscudo(); return; } // libera a onda do escudo
+      if (e.key === ' ') { e.preventDefault(); jogo.teclar(' '); return; } // fecha a palavra
       if (e.key === 'Backspace') { e.preventDefault(); jogo.apagar(e.ctrlKey || e.altKey || e.metaKey); return; }
       if (TTT.DEBUG && ['1', '2', '3'].includes(e.key)) {
         TTT.Bonus.ativar(jogo, ['autocompletar', 'escudo', 'vida'][Number(e.key) - 1]);
+        return;
+      }
+      // ?debug: 4..7 criam um borrão especial na hora
+      if (TTT.DEBUG && ['4', '5', '6', '7'].includes(e.key)) {
+        jogo.debugCriar(['respingo', 'carimbo', 'traca', 'corretivo'][Number(e.key) - 4]);
         return;
       }
       if (e.ctrlKey || e.metaKey) return;
@@ -327,6 +715,13 @@
       : document.querySelector('.tela.ativa');
     if (!escopo) return;
 
+    // num campo de texto (MEU TEXTO), setas movem o cursor e Esc só sai do campo
+    const campo = e.target.closest?.('input, textarea');
+    if (campo && campo.type !== 'file') {
+      if (e.key === 'Escape') { e.preventDefault(); campo.blur(); }
+      return;
+    }
+
     if (e.key === 'Escape') {
       e.preventDefault();
       if (TTT.Telas.atual === 'jogo') despausar();
@@ -337,6 +732,22 @@
     const delta = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     if (!delta) return;
     e.preventDefault();
+
+    // ←/→ numa linha de ajuste mudam o valor; numa aba, vão para a aba vizinha
+    const lateral = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+    const focado = document.activeElement;
+    if (lateral && focado?.classList.contains('ajuste') && acoes[focado.dataset.acao]) {
+      acoes[focado.dataset.acao](focado, delta);
+      TTT.Audio.navegar();
+      return;
+    }
+    if (lateral && focado?.classList.contains('btn-aba')) {
+      const abas = [...focado.parentElement.querySelectorAll('.btn-aba')];
+      abas[(abas.indexOf(focado) + delta + abas.length) % abas.length].focus();
+      TTT.Audio.navegar();
+      return;
+    }
+
     const botoes = [...escopo.querySelectorAll('.btn:not([disabled])')].filter((b) => b.offsetParent !== null);
     if (!botoes.length) return;
     const i = botoes.indexOf(document.activeElement);
@@ -349,6 +760,17 @@
   window.addEventListener('blur', () => {
     if (TTT.Telas.atual === 'jogo') pausar();
   });
+
+  // ---------------- música por tela ----------------
+  // jogo: faixa adaptativa; resto: faixa calma do menu (nos resultados, depois da queda da derrota)
+  let esperaTrilha = null;
+  TTT.Telas.aoMudar = (id) => {
+    clearTimeout(esperaTrilha);
+    if (id !== 'jogo') TTT.Audio.abafar(false);
+    if (id === 'jogo') TTT.Musica.tocar('jogo');
+    else if (id === 'resultados') esperaTrilha = setTimeout(() => TTT.Musica.tocar('menu'), 1600);
+    else TTT.Musica.tocar('menu');
+  };
 
   // ---------------- início ----------------
   atualizarBotoesTeclado();

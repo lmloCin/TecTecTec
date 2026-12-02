@@ -51,5 +51,112 @@ TTT.Armazenamento = (() => {
     }
   }
 
-  return { ler, gravar, recorde, registrarPontuacao, maiorRecorde, apagarRecordes };
+  // ---------------- progressão do escritor ----------------
+  // chaves: xp (número), visual ({ acessorio, maquina }), historico ([{ wpm, ... }]),
+  // capitulos (índices de TTT.TEXTOS já concluídos)
+  const MAX_HISTORICO = 20;
+  const TEMPO_MINIMO_HISTORICO = 15; // s: partidas curtas demais não entram no gráfico
+
+  function perfil() {
+    const visual = ler('visual', {});
+    return {
+      xp: ler('xp', 0),
+      acessorio: visual.acessorio || 'nenhum',
+      maquina: visual.maquina || 'classica',
+    };
+  }
+
+  function escolherVisual(mudancas) {
+    const atual = perfil();
+    gravar('visual', {
+      acessorio: mudancas.acessorio ?? atual.acessorio,
+      maquina: mudancas.maquina ?? atual.maquina,
+    });
+  }
+
+  function historico() { return ler('historico', []); }
+  function capitulosConcluidos() { return ler('capitulos', []); }
+
+  // Soma a XP da partida, guarda o WPM no histórico e os capítulos na biblioteca.
+  // Devolve { ganho, antes, depois, desbloqueados[], novosCapitulos, entrouNoHistorico }
+  function registrarPartida(r) {
+    const P = TTT.PROGRESSAO;
+    const xpAntes = ler('xp', 0);
+    const ganho = P.xpDaPartida(r);
+    const xpDepois = xpAntes + ganho;
+    gravar('xp', xpDepois);
+    const antes = { xp: xpAntes, ...P.nivelDe(xpAntes) };
+    const depois = { xp: xpDepois, ...P.nivelDe(xpDepois) };
+    const desbloqueados = P.DESBLOQUEIOS.filter((d) => d.nivel > antes.nivel && d.nivel <= depois.nivel);
+
+    const entrouNoHistorico = r.tempo >= TEMPO_MINIMO_HISTORICO;
+    if (entrouNoHistorico) {
+      const lista = historico();
+      lista.push({ wpm: r.wpm, precisao: r.precisao, modo: r.modo, dif: r.dificuldade, data: Date.now() });
+      gravar('historico', lista.slice(-MAX_HISTORICO));
+    }
+
+    const lidos = new Set(capitulosConcluidos());
+    let novosCapitulos = 0;
+    for (const i of r.capitulosConcluidos || []) {
+      if (lidos.has(i)) continue;
+      lidos.add(i);
+      novosCapitulos++;
+    }
+    gravar('capitulos', [...lidos].sort((a, b) => a - b));
+
+    return { ganho, antes, depois, desbloqueados, novosCapitulos, entrouNoHistorico };
+  }
+
+  function apagarProgresso() {
+    for (const chave of ['xp', 'visual', 'historico', 'capitulos', 'tiposVistos']) {
+      try { localStorage.removeItem(PREFIXO + chave); } catch (e) { /* sem storage */ }
+    }
+  }
+
+  // ---------------- textos do jogador ("MEU TEXTO") ----------------
+  // Não são apagados pelo APAGAR PROGRESSO: têm o próprio botão de apagar.
+  const MAX_TEXTOS = 10;
+
+  function textosProprios() { return ler('textos-proprios', []); }
+
+  // mesmo título substitui; o mais recente fica no topo. Devolve false se a lista está cheia.
+  function salvarTextoProprio({ titulo, texto, repetir }) {
+    const lista = textosProprios();
+    const i = lista.findIndex((t) => t.titulo === titulo);
+    if (i === -1 && lista.length >= MAX_TEXTOS) return false;
+    if (i !== -1) lista.splice(i, 1);
+    lista.unshift({ titulo, texto, repetir: !!repetir });
+    gravar('textos-proprios', lista);
+    return true;
+  }
+
+  function apagarTextoProprio(indice) {
+    const lista = textosProprios();
+    lista.splice(indice, 1);
+    gravar('textos-proprios', lista);
+  }
+
+  // ---------------- onboarding ----------------
+  // dicas na hora já mostradas, liga/desliga, e borrões já encontrados (almanaque)
+  function dicaVista(id) { return ler('dicasVistas', []).includes(id); }
+  function marcarDica(id) {
+    const vistas = ler('dicasVistas', []);
+    if (!vistas.includes(id)) gravar('dicasVistas', [...vistas, id]);
+  }
+  function reverDicas() { gravar('dicasVistas', []); }
+  function dicasLigadas() { return ler('dicasLigadas', true); }
+
+  function tiposEncontrados() { return ler('tiposVistos', ['comum']); }
+  function encontrarTipo(tipo) {
+    const lista = tiposEncontrados();
+    if (!lista.includes(tipo)) gravar('tiposVistos', [...lista, tipo]);
+  }
+
+  return {
+    ler, gravar, recorde, registrarPontuacao, maiorRecorde, apagarRecordes,
+    perfil, escolherVisual, historico, capitulosConcluidos, registrarPartida, apagarProgresso,
+    textosProprios, salvarTextoProprio, apagarTextoProprio, MAX_TEXTOS,
+    dicaVista, marcarDica, reverDicas, dicasLigadas, tiposEncontrados, encontrarTipo,
+  };
 })();

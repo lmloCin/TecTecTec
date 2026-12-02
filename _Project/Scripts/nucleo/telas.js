@@ -29,6 +29,7 @@ TTT.Telas = (() => {
       if (document.activeElement) document.activeElement.blur();
       ganchos[id]?.aoEntrar?.(dados);
       if (!ganchos[id]?.semFocoAutomatico) focarPrimeiroBotao(id);
+      this.aoMudar?.(id); // ex.: main.js troca a música conforme a tela
     },
 
     voltar() {
