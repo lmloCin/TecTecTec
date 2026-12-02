@@ -24,17 +24,7 @@
   const FONTE_PAGINA_MAX = 28;
   const TAMANHO_NA_TELA = 12;    // px reais desejados na tela, mesmo com o canvas encolhido
 
-  // cores de cada tipo de borrão: [corpo, brilho]
-  const VISUAL = {
-    comum:     [CORES.roxo, CORES.rosa],
-    grande:    [CORES.roxo, CORES.rosa],
-    atirador:  [CORES.vermelho, CORES.laranja],
-    respingo:  [CORES.verdeEscuro, CORES.verde],
-    gotinha:   [CORES.verdeEscuro, CORES.verde],
-    carimbo:   [CORES.cinzaEscuro, CORES.cinza],
-    traca:     [CORES.marrom, CORES.laranja],
-    corretivo: [CORES.cinza, CORES.branco],
-  };
+  const VISUAL = TTT.Borroes.VISUAL; // cores de cada tipo de borrão: [corpo, brilho]
 
   // modificadores de cada tipo sobre o borrão comum da onda
   const TIPOS = {
@@ -107,6 +97,7 @@
       this.tiros = [];
       this.gotas = [];
       this.particulas = [];
+      this.mortes = [];          // borrões morrendo (só visual)
       this.vidaMax = this.dif.vida;   // blocos de vida (ScriptableObjects/config.js)
       this.vida = this.vidaMax;
       this.onda = 0;
@@ -390,6 +381,7 @@
         a.camadas = Math.max(0, a.camadas - 1);
         a.empurrar(1);
         this._explodir(a.x, a.y, CORES.cinza, 8);
+        this._morrer(a, 'camada');
         TTT.Audio.apagar();
         return;
       }
@@ -403,8 +395,15 @@
       this.stats.abatidos++;
       this.stats.pontos += a.vidaMax * 5;
       this._explodir(a.x, a.y, VISUAL[a.tipo][1], 22);
+      this._morrer(a);
       TTT.Audio.explosao();
       if (a.tipo === 'respingo') this._estourarRespingo(a);
+    }
+
+    // animação de morte; o inimigo já não existe para o jogo
+    _morrer(inimigo, tipo) {
+      if (this.mortes.length >= 24) this.mortes.shift();
+      this.mortes.push(TTT.Borroes.criarMorte(inimigo, tipo));
     }
 
     // Respingo estoura em 3 gotinhas rápidas, em leque (não contam na fila da onda)
@@ -557,6 +556,7 @@
       if (ativos + aCaminho >= limite) return;
       const alvo = this.pagina.alvoCorrupcao();
       if (!alvo) return;
+      origem.achatar(7); // coice do lançamento
       this.gotas.push(new TTT.Gota(origem.x, origem.y + origem.raio, alvo, 320 * this.dif.velProjetil, efeito));
       TTT.Audio.disparo();
     }
@@ -585,6 +585,7 @@
       this._zerarCombo();
       this.stats.perdidas++;
       this._explodir(inimigo.x, inimigo.y, CORES.vermelho, 14);
+      this._morrer(inimigo, 'comum'); // espatifa no macaco
       this.tremor = 0.3;
       TTT.Audio.dano();
       this.macaco.tocar('dano');
@@ -1044,6 +1045,8 @@
       }
       for (const p of this.particulas) p.atualizar(dt);
       this.particulas = this.particulas.filter((p) => p.vida > 0);
+      for (const m of this.mortes) m.t += dt;
+      this.mortes = this.mortes.filter((m) => m.t < m.dur);
       this.tremor = Math.max(0, this.tremor - dt);
       this._animarMacaco(dt);
       this.flashErro = Math.max(0, this.flashErro - dt);
@@ -1107,6 +1110,8 @@
       for (const a of this.inimigos) {
         if (!a.vivo) continue;
         a.atualizar(dt, JOGADOR.x, JOGADOR.y, this.area);
+        const dist = Math.hypot(a.x - JOGADOR.x, a.y - JOGADOR.y);
+        a.animar(dt, Math.min(1, Math.max(0, (DIST_PERIGO - dist) / (DIST_PERIGO - RAIO_COLISAO))));
 
         if (a.lancador) {
           a.tempoTiro -= dt;
@@ -1115,7 +1120,7 @@
             a.tempoTiro = 3.5 + Math.random() * 3;
           }
         }
-        if (Math.hypot(a.x - JOGADOR.x, a.y - JOGADOR.y) < RAIO_COLISAO + a.raio * 0.5) this._atingiuJogador(a);
+        if (dist < RAIO_COLISAO + a.raio * 0.5) this._atingiuJogador(a);
         if (this.estado !== 'jogando') return;
       }
 
@@ -1198,7 +1203,8 @@
       }
 
       const t = performance.now() / 1000;
-      for (const a of this.inimigos) this._desenharInimigo(c, a, t);
+      for (const m of this.mortes) TTT.Borroes.desenharMorte(c, m);
+      for (const a of this.inimigos) TTT.Borroes.desenhar(c, a, t);
       if (this.estado === 'jogando' && this.alvoAtual?.vivo) this._desenharMira(c, this.alvoAtual, t);
 
       if (this.estado !== 'fim') {
@@ -1342,72 +1348,6 @@
     }
 
     // Borrão de tinta em pixel art: contorno ondulando, olhos e barra de vida
-    _desenharInimigo(c, a, t) {
-      const r = a.raio;
-      const g = 4;
-      const [corBase, brilhoBase] = VISUAL[a.tipo] || VISUAL.comum;
-      const corpo = a.flash > 0 ? CORES.branco : corBase;
-      const brilho = a.flash > 0 ? CORES.branco : brilhoBase;
-      const cx = Math.round(a.x / 2) * 2;
-      const cy = Math.round(a.y / 2) * 2;
-
-      // carimbo: folhas de papel atrás do corpo, uma por camada restante
-      if (a.tipo === 'carimbo') {
-        for (let k = a.camadas; k >= 1; k--) {
-          const m = r + k * 4;
-          c.fillStyle = k % 2 ? CORES.branco : CORES.cinza;
-          c.fillRect(cx - m, cy - m, m * 2, m * 2);
-          c.fillStyle = CORES.fundo;
-          c.fillRect(cx - m + 2, cy - m + 2, m * 2 - 4, m * 2 - 4);
-        }
-      }
-      // traça: antenas
-      if (a.tipo === 'traca') {
-        const balanco = Math.round(Math.sin(t * 6 + a.semente) * 2);
-        c.fillStyle = CORES.laranja;
-        c.fillRect(cx - 8 + balanco, cy - r - 8, 2, 10);
-        c.fillRect(cx + 6 - balanco, cy - r - 8, 2, 10);
-        c.fillRect(cx - 10 + balanco, cy - r - 10, 4, 4);
-        c.fillRect(cx + 6 - balanco, cy - r - 10, 4, 4);
-      }
-
-      const quadrado = a.tipo === 'carimbo';
-      for (let gy = -r; gy <= r; gy += g) {
-        for (let gx = -r; gx <= r; gx += g) {
-          if (!quadrado) {
-            const ang = Math.atan2(gy, gx);
-            const lim = r * (0.8 + 0.2 * Math.sin(ang * 5 + t * 3 + a.semente));
-            if (gx * gx + gy * gy > lim * lim) continue;
-          }
-          c.fillStyle = gy < -r * 0.35 && gx < -r * 0.1 ? brilho : corpo;
-          c.fillRect(cx + gx, cy + gy, g, g);
-        }
-      }
-      // gotinha: pequena demais para olhos grandes
-      if (a.tipo === 'gotinha') {
-        c.fillStyle = CORES.preto;
-        c.fillRect(cx - 3, cy - 1, 2, 2);
-        c.fillRect(cx + 2, cy - 1, 2, 2);
-        return;
-      }
-      // olhos (olham para o macaco)
-      const ox = Math.sign(JOGADOR.x - a.x) * 2;
-      c.fillStyle = CORES.branco;
-      c.fillRect(cx - 8, cy - 4, 6, 6);
-      c.fillRect(cx + 4, cy - 4, 6, 6);
-      c.fillStyle = CORES.preto;
-      c.fillRect(cx - 6 + ox, cy - 2, 2, 2);
-      c.fillRect(cx + 6 + ox, cy - 2, 2, 2);
-
-      if (a.vida < a.vidaMax) {
-        const larg = r * 2;
-        c.fillStyle = CORES.azul;
-        c.fillRect(cx - r, cy - r - 10, larg, 4);
-        c.fillStyle = CORES.verde;
-        c.fillRect(cx - r, cy - r - 10, Math.round(larg * Math.max(0, a.vida) / a.vidaMax), 4);
-      }
-    }
-
     _textoCentral(texto, tamanho, cor) {
       const c = this.ctx;
       const y = 150;
@@ -1472,5 +1412,5 @@
 
   TTT.Jogo = Jogo;
   // desenho de um borrão fora da partida (cartões do manual)
-  TTT.Jogo.desenharBorrao = (c, a, t = 0) => Jogo.prototype._desenharInimigo(c, a, t);
+  TTT.Jogo.desenharBorrao = (c, a, t = 0) => TTT.Borroes.desenhar(c, a, t);
 })();

@@ -27,6 +27,17 @@
       this.danoPendente = 0;     // dano dos tiros a caminho (evita mirar à toa)
       this.tempoTiro = 2 + Math.random() * 2;
       this.semente = Math.random() * 10;
+      // animação (só visual): esticar/achatar, olhar, piscar, dor, raiva e preparo do ataque
+      this.sx = new TTT.Mola(1, 340, 13);
+      this.sy = new TTT.Mola(1, 340, 13);
+      this.olhar = { x: 0, y: 0 };
+      this.piscada = 0;
+      this.proximaPiscada = 1 + Math.random() * 3;
+      this.dor = 0;
+      this.raiva = 0;            // 0..1: sobe perto do macaco
+      this.carga = 0;            // 0..1: sobe pouco antes de atacar
+      this.vidaVista = vida;     // a barra esvazia aos poucos
+      this.entrou = false;       // já pingou na tela
       this.raio = raio ?? Math.min(28, 12 + Math.round(vida * 0.6));
     }
 
@@ -39,6 +50,42 @@
     empurrar(forca) {
       this.recuo = Math.min(this.recuo + 12 + forca * 3, 90);
       this.flash = 0.08;
+      this.dor = 0.22;
+      this.achatar(5 + Math.min(forca, 10) * 0.4);
+    }
+
+    // impacto: achata na vertical e alarga; a mola devolve a forma
+    achatar(forca) {
+      this.sy.vel -= forca;
+      this.sx.vel += forca * 0.8;
+    }
+
+    // parte visual do quadro; perigo = 0..1 (proximidade do macaco)
+    animar(dt, perigo = 0) {
+      if (!this.entrou && this.y > this.raio * 0.4) {
+        this.entrou = true;
+        this.achatar(8); // pinga na tela e quica
+      }
+      // desce esticado; recuando, encolhe
+      const v = this.vel - this.recuo * 3;
+      const estica = v > 0 ? Math.min(0.14, v / 260) : -0.06;
+      const ondula = Math.sin(performance.now() / 320 + this.semente) * 0.03;
+      this.sy.alvo = 1 + estica + ondula;
+      this.sx.alvo = 1 - estica * 0.7 - ondula;
+      this.sx.atualizar(dt);
+      this.sy.atualizar(dt);
+
+      this.dor = Math.max(0, this.dor - dt);
+      this.piscada = Math.max(0, this.piscada - dt);
+      if ((this.proximaPiscada -= dt) <= 0) {
+        this.piscada = 0.1;
+        this.proximaPiscada = 1.5 + Math.random() * 3;
+      }
+      const suave = Math.min(1, dt * 8);
+      this.raiva += (perigo - this.raiva) * suave;
+      this.vidaVista += (this.vida - this.vidaVista) * suave;
+      const pronto = this.lancador && this.tempoTiro < 0.4 ? 1 - Math.max(0, this.tempoTiro) / 0.4 : 0;
+      this.carga += (pronto - this.carga) * Math.min(1, dt * 14);
     }
 
     // area = { largura, margem, topo }: limites da tela que o recuo não pode ultrapassar
@@ -59,6 +106,8 @@
         y = Math.max(y, Math.min(this.y, area.topo));
       }
 
+      this.olhar.x = dx / dist;
+      this.olhar.y = dy / dist;
       this.x = x;
       this.y = y;
       this.recuo = Math.max(0, this.recuo - 120 * dt);

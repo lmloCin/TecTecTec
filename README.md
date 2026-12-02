@@ -129,6 +129,7 @@ _Project/
       mola.js               transições suaves (mola)
     jogo/
       jogo.js               loop, ondas, combate, pontuação e render
+      borroes.js            desenha os borrões e a morte de cada tipo
       pagina.js             texto corrido estilo monkeytype (digitação, cursor, palavras especiais)
       macaco.js             anima o macaco (mãos, corpo, rosto, máquina) com molas
       sprites.js            desenha a cena (macaco, máquina, papel)
