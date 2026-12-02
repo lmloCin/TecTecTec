@@ -136,8 +136,7 @@
       <canvas id="esc-macaco" class="pixel" width="240" height="170"></canvas>
       <p class="rodape" id="esc-proximo"></p>
       <nav class="menu">
-        <button class="btn btn-opcao" data-acao="trocar-acessorio" id="btn-acessorio">ACESSÓRIO: NENHUM</button>
-        <button class="btn btn-opcao" data-acao="trocar-maquina" id="btn-maquina">MÁQUINA: CLÁSSICA</button>
+        <button class="btn btn-opcao" data-ir="colecao" id="btn-colecao">COLEÇÃO<small>VISUAIS DO MACACO E DA MÁQUINA</small></button>
         <button class="btn" data-ir="biblioteca" id="btn-biblioteca">BIBLIOTECA<small>0/30 CAPÍTULOS</small></button>
         <button class="btn btn-sec" data-ir="menu">VOLTAR</button>
       </nav>
@@ -234,6 +233,20 @@
     </section>
 
     <!-- ================= RESULTADOS ================= -->
+    <section id="tela-colecao" class="tela" data-voltar="escritor">
+      <h2>COLEÇÃO</h2>
+      <p class="subtitulo" id="colecao-contagem"></p>
+      <nav class="abas" role="tablist">
+        <button class="btn btn-aba" data-acao="aba" data-aba="skins" role="tab">MACACO</button>
+        <button class="btn btn-aba" data-acao="aba" data-aba="maquinas" role="tab">MÁQUINA</button>
+      </nav>
+      <div class="painel" id="aba-skins"><div class="colecao" id="colecao-skins"></div></div>
+      <div class="painel" id="aba-maquinas" hidden><div class="colecao" id="colecao-maquinas"></div></div>
+      <nav class="menu">
+        <button class="btn btn-sec" data-ir="escritor">VOLTAR</button>
+      </nav>
+    </section>
+
     <section id="tela-resultados" class="tela" data-voltar="menu">
       <h2 id="res-titulo">FIM DE JOGO</h2>
       <p id="res-sub" class="subtitulo"></p>
@@ -287,6 +300,8 @@
   <script src="_Project/ScriptableObjects/config.js"></script>
   <script src="_Project/ScriptableObjects/textos.js"></script>
   <script src="_Project/ScriptableObjects/bonus.js"></script>
+  <script src="_Project/Sprites/skins.js"></script>
+  <script src="_Project/Sprites/maquinas.js"></script>
   <script src="_Project/ScriptableObjects/progressao.js"></script>
   <script src="_Project/ScriptableObjects/tutorial.js"></script>
   <script src="_Project/ScriptableObjects/dicas.js"></script>

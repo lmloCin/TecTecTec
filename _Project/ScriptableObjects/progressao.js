@@ -1,6 +1,7 @@
 // =========================================================
-// Progressão entre partidas: XP do escritor, níveis, títulos e
-// desbloqueios cosméticos (acessórios do macaco e cores da máquina).
+// Progressão entre partidas: XP do escritor, níveis, títulos e desbloqueios cosméticos.
+// Skins e visuais de máquina vêm dos capítulos (um item por capítulo novo da biblioteca);
+// as cores da máquina vêm dos níveis. Os desenhos ficam em _Project/Sprites.
 // A persistência fica em Scripts/nucleo/armazenamento.js.
 // =========================================================
 (() => {
@@ -52,60 +53,28 @@
     return titulo;
   }
 
-  // Acessórios: matriz de pixels (como TTT.SPRITES.macaco) desenhada por cima
-  // do macaco; dx/dy em pixels do sprite, a partir do canto do macaco (14×14).
-  const ACESSORIOS = [
-    { id: 'nenhum', nome: 'NENHUM', nivel: 1 },
-    {
-      id: 'oculos', nome: 'ÓCULOS', nivel: 3, dx: 3, dy: 4,
-      matriz: ['.PP..PP.', 'PakPPkaP', '.PP..PP.'],
-      paleta: { P: C.preto, a: C.azulClaro, k: C.preto },
-    },
-    {
-      id: 'coco', nome: 'CHAPÉU-COCO', nivel: 5, dx: 2, dy: -4,
-      matriz: ['...PPPP...', '..PPPPPP..', '..PPPPPP..', '..PRRRRP..', 'PPPPPPPPPP'],
-      paleta: { P: C.preto, R: C.vermelho },
-    },
-    {
-      id: 'boina', nome: 'BOINA', nivel: 8, dx: 2, dy: -3,
-      matriz: ['....V....', '.VVVVVVV.', 'VVVVVVVVV', '.vvvvvvv.'],
-      paleta: { V: C.vermelho, v: C.roxo },
-    },
-    {
-      id: 'louros', nome: 'COROA DE LOUROS', nivel: 12, dx: 1, dy: -1,
-      matriz: ['....g..g....', '.gG.G..G.Gg.', 'gG........Gg', '.g........g.'],
-      paleta: { g: C.verde, G: C.verdeEscuro },
-    },
-    {
-      id: 'pena', nome: 'PENA', nivel: 15, dx: 11, dy: -4,
-      matriz: ['..W', '.WW', '.Wc', 'WW.', 'W..', 'k..'],
-      paleta: { W: C.branco, c: C.cinza, k: C.preto },
-    },
-  ];
+  const SKINS = TTT.SPRITES.skins;
+  const MAQUINAS = TTT.SPRITES.maquinas;
 
-  // Máquinas: cores do corpo, da faixa de cima e das teclas
-  const ARCO_IRIS = [C.vermelho, C.laranja, C.amarelo, C.verde, C.azulClaro, C.rosa];
-  const MAQUINAS = [
-    { id: 'classica', nome: 'CLÁSSICA', nivel: 1, corpo: C.cinzaEscuro, topo: C.cinza, teclas: C.branco },
-    { id: 'vermelha', nome: 'VERMELHA', nivel: 2, corpo: C.roxo, topo: C.vermelho, teclas: C.branco },
-    { id: 'azul', nome: 'AZUL', nivel: 4, corpo: C.azul, topo: C.azulClaro, teclas: C.branco },
-    { id: 'verde', nome: 'VERDE', nivel: 6, corpo: C.verdeEscuro, topo: C.verde, teclas: C.branco },
-    { id: 'dourada', nome: 'DOURADA', nivel: 10, corpo: C.marrom, topo: C.amarelo, teclas: C.laranja },
-    { id: 'arcoiris', nome: 'ARCO-ÍRIS', nivel: 20, corpo: C.cinzaEscuro, topo: C.cinza, teclas: ARCO_IRIS },
-  ];
+  // progresso = { nivel, capitulos } (capitulos = quantos da biblioteca já foram concluídos)
+  const liberado = (item, p) => (item.capitulo != null ? p.capitulos >= item.capitulo : p.nivel >= item.nivel);
+  const requisito = (item) => (item.capitulo != null
+    ? `${item.capitulo} CAPÍTULO${item.capitulo === 1 ? '' : 'S'}` : `NÍVEL ${item.nivel}`);
 
-  // tudo o que é liberado ao subir de nível, em ordem
-  const DESBLOQUEIOS = [...ACESSORIOS, ...MAQUINAS]
-    .filter((item) => item.nivel > 1)
-    .sort((a, b) => a.nivel - b.nivel);
+  // itens que passaram a valer entre dois momentos do progresso
+  const desbloqueadosEntre = (antes, depois) => [...SKINS, ...MAQUINAS]
+    .filter((item) => !liberado(item, antes) && liberado(item, depois));
+
+  // próximo item da coleção (o de menor número de capítulos ainda travado), ou null
+  const proximoItem = (p) => [...SKINS, ...MAQUINAS]
+    .filter((item) => item.capitulo != null && !liberado(item, p))
+    .sort((a, b) => a.capitulo - b.capitulo)[0] || null;
 
   TTT.PROGRESSAO = {
     XP, custoNivel, nivelDe, xpDaPartida,
     TITULOS, tituloDe,
-    ACESSORIOS, MAQUINAS, DESBLOQUEIOS,
-    acessorio: (id) => ACESSORIOS.find((a) => a.id === id) || ACESSORIOS[0],
+    SKINS, MAQUINAS, liberado, requisito, desbloqueadosEntre, proximoItem,
+    skin: (id) => SKINS.find((s) => s.id === id) || SKINS[0],
     maquina: (id) => MAQUINAS.find((m) => m.id === id) || MAQUINAS[0],
-    // primeiro desbloqueio acima do nível informado (ou null)
-    proximoDesbloqueio: (nivel) => DESBLOQUEIOS.find((item) => item.nivel > nivel) || null,
   };
 })();

@@ -75,7 +75,7 @@ Entre partidas o macaco evolui como escritor (`ScriptableObjects/progressao.js`)
 
 - XP por partida: 1 por palavra certa, 25 por capítulo e 10 por onda alcançada (só na sobrevivência). Multiplicador: fácil ×1, normal ×1,25, difícil ×1,5, zen ×0,75.
 - Cada nível custa `100 + 60 × (nível − 1)` XP. Os títulos vão de APRENDIZ a SHAKESPEARE (nível 20).
-- Subir de nível libera acessórios para o macaco (óculos, chapéu-coco, boina, coroa de louros, pena) e cores para a máquina (vermelha, azul, verde, dourada, arco-íris). Escolha na tela ESCRITOR.
+- Cada capítulo novo na biblioteca libera um item da COLEÇÃO, alternando: 15 skins do macaco (de terno, samurai, astronauta, gorila...) nos ímpares e 15 visuais da máquina (antiga, teclado gamer, piano, nave...) nos pares. Subir de nível libera as cores da máquina. Escolha em ESCRITOR › COLEÇÃO.
 - A BIBLIOTECA (dentro de ESCRITOR) guarda os capítulos que você já concluiu, para reler.
 - A tela de resultados mostra a XP ganha, a barra de nível, o que foi desbloqueado e um gráfico do WPM das últimas 20 partidas.
 - Tudo fica no navegador (localStorage). Para zerar, use OPÇÕES › APAGAR PROGRESSO.
@@ -123,7 +123,7 @@ _Project/
     config.js               cores, modos, dificuldades e constantes
     textos.js               trechos (capítulos) que o jogador digita
     bonus.js                definições dos bônus (nome, duração, efeito)
-    progressao.js           XP, níveis, títulos, acessórios e máquinas desbloqueáveis
+    progressao.js           XP, níveis, títulos e regras de desbloqueio
     tutorial.js             os 3 passos do tutorial da 1ª partida
     dicas.js                dicas na hora e textos do almanaque do manual
   Scripts/
@@ -145,7 +145,9 @@ _Project/
       menu-macaco.js        animação do macaco no menu
       meu-texto.js          tela MEU TEXTO (colar/importar/salvar texto próprio)
   Sprites/
-    macaco.js               pixel art do macaco (matriz + paleta)
+    macaco.js               pixel art do macaco (matriz + paleta + expressões)
+    skins.js                as 15 skins do macaco
+    maquinas.js             os visuais da máquina
   UI/
     style.css               visual 8 bits das telas (paleta PICO-8)
 Addons/                     (vazia) código de terceiros, se algum for adicionado

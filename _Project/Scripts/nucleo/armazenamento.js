@@ -52,7 +52,7 @@ TTT.Armazenamento = (() => {
   }
 
   // ---------------- progressão do escritor ----------------
-  // chaves: xp (número), visual ({ acessorio, maquina }), historico ([{ wpm, ... }]),
+  // chaves: xp (número), visual ({ skin, maquina }), historico ([{ wpm, ... }]),
   // capitulos (índices de TTT.TEXTOS já concluídos)
   const MAX_HISTORICO = 20;
   const TEMPO_MINIMO_HISTORICO = 15; // s: partidas curtas demais não entram no gráfico
@@ -61,7 +61,7 @@ TTT.Armazenamento = (() => {
     const visual = ler('visual', {});
     return {
       xp: ler('xp', 0),
-      acessorio: visual.acessorio || 'nenhum',
+      skin: visual.skin || 'classico',
       maquina: visual.maquina || 'classica',
     };
   }
@@ -69,7 +69,7 @@ TTT.Armazenamento = (() => {
   function escolherVisual(mudancas) {
     const atual = perfil();
     gravar('visual', {
-      acessorio: mudancas.acessorio ?? atual.acessorio,
+      skin: mudancas.skin ?? atual.skin,
       maquina: mudancas.maquina ?? atual.maquina,
     });
   }
@@ -87,7 +87,6 @@ TTT.Armazenamento = (() => {
     gravar('xp', xpDepois);
     const antes = { xp: xpAntes, ...P.nivelDe(xpAntes) };
     const depois = { xp: xpDepois, ...P.nivelDe(xpDepois) };
-    const desbloqueados = P.DESBLOQUEIOS.filter((d) => d.nivel > antes.nivel && d.nivel <= depois.nivel);
 
     const entrouNoHistorico = r.tempo >= TEMPO_MINIMO_HISTORICO;
     if (entrouNoHistorico) {
@@ -97,6 +96,7 @@ TTT.Armazenamento = (() => {
     }
 
     const lidos = new Set(capitulosConcluidos());
+    const capitulosAntes = lidos.size;
     let novosCapitulos = 0;
     for (const i of r.capitulosConcluidos || []) {
       if (lidos.has(i)) continue;
@@ -104,6 +104,9 @@ TTT.Armazenamento = (() => {
       novosCapitulos++;
     }
     gravar('capitulos', [...lidos].sort((a, b) => a - b));
+
+    const desbloqueados = P.desbloqueadosEntre(
+      { nivel: antes.nivel, capitulos: capitulosAntes }, { nivel: depois.nivel, capitulos: lidos.size });
 
     return { ganho, antes, depois, desbloqueados, novosCapitulos, entrouNoHistorico };
   }

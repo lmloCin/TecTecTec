@@ -119,7 +119,7 @@
       this.dicaAtual = null;
       this.manuscrito = [];
       this.capitulosConcluidos = []; // índices de TTT.TEXTOS terminados nesta partida
-      this.visual = TTT.Armazenamento.perfil(); // acessório e máquina escolhidos
+      this.visual = TTT.Armazenamento.perfil(); // skin e máquina escolhidas
       this.usosTab = 0;      // usos do AUTO-COMPLETAR (pagos pela palavra especial rosa)
       this.usosEscudo = 0;   // usos do ESCUDO (pagos pela palavra especial azul)
       this.tremor = 0;           // 0..1; o deslocamento cresce com o quadrado
@@ -1286,7 +1286,7 @@
 
       if (this.estado !== 'fim') {
         TTT.Sprites.desenharCena(c, LARGURA / 2, BASE_CENA, ESCALA, {
-          macaco: this.macaco, texto: '', acessorio: this.visual.acessorio, maquina: this.visual.maquina,
+          macaco: this.macaco, texto: '', skin: this.visual.skin, maquina: this.visual.maquina,
         });
       }
 

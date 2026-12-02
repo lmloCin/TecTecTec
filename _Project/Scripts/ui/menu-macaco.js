@@ -17,7 +17,7 @@ TTT.MenuMacaco = (() => {
   const macaco = new TTT.Macaco();
   let texto = '';
   let letras = [];
-  let visual = {}; // acessório e máquina escolhidos (lidos ao abrir o menu)
+  let visual = {}; // skin e máquina escolhidas (lidas ao abrir o menu)
 
   function quadro(t) {
     const dt = Math.min(0.05, (t - ultimo) / 1000);
@@ -58,8 +58,8 @@ TTT.MenuMacaco = (() => {
   return {
     iniciar() {
       if (raf) return;
-      const { acessorio, maquina } = TTT.Armazenamento.perfil();
-      visual = { acessorio, maquina };
+      const { skin, maquina } = TTT.Armazenamento.perfil();
+      visual = { skin, maquina };
       ultimo = performance.now();
       raf = requestAnimationFrame(quadro);
     },

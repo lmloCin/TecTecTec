@@ -71,6 +71,9 @@ Em vez de uma lista de regras, três camadas:
 Referências: "Text-Based Game Tutorials Don't Work" (GDevelop), Roblox Creator Docs
 ("Onboarding techniques"), Apple ("Onboarding for Games") e o Almanaque do Plants vs. Zombies.
 
+ESCRITOR tem COLEÇÃO (skins do macaco e visuais da máquina; os travados aparecem em silhueta, com o
+número de capítulos que falta) e BIBLIOTECA.
+
 Resultados também mostram o progresso do escritor: XP ganha, barra de nível, desbloqueios,
 novos capítulos na biblioteca e o gráfico de WPM das últimas 20 partidas.
 

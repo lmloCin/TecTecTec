@@ -306,8 +306,12 @@
       delete btn.dataset.armado;
       btn.innerHTML = 'PROGRESSO APAGADO';
     },
-    'trocar-acessorio'() { trocarVisual('acessorio', TTT.PROGRESSAO.ACESSORIOS); },
-    'trocar-maquina'() { trocarVisual('maquina', TTT.PROGRESSAO.MAQUINAS); },
+    'vestir'(btn) {
+      const { campo, id } = btn.dataset;
+      TTT.Armazenamento.escolherVisual({ [campo]: id });
+      montarColecao();
+      document.querySelector(`.cartao-visual[data-campo="${campo}"][data-id="${id}"]`)?.focus();
+    },
     'ler-capitulo'(btn) {
       const t = TTT.TEXTOS[Number(btn.dataset.indice)];
       $('bib-titulo').textContent = t.titulo.toUpperCase();
@@ -348,7 +352,7 @@
       // textos originais (depois de "TEM CERTEZA?", "SALVO", diagnóstico...)
       const textos = {
         'apagar-recordes': 'APAGAR RECORDES<small>PONTUAÇÕES MÁXIMAS DE CADA MODO</small>',
-        'apagar-progresso': 'APAGAR PROGRESSO<small>NÍVEL, VISUAL, BIBLIOTECA E HISTÓRICO</small>',
+        'apagar-progresso': 'APAGAR PROGRESSO<small>NÍVEL, VISUAIS, BIBLIOTECA E HISTÓRICO</small>',
         'rever-dicas': 'REVER DICAS<small>MOSTRA DE NOVO AS DICAS JÁ VISTAS</small>',
         'ver-tutorial': 'VER TUTORIAL DE NOVO<small>APARECE NA PRÓXIMA PARTIDA</small>',
         'testar-som': 'TESTAR SOM<small>TOCA UMA NOTA E MOSTRA O ESTADO DO ÁUDIO</small>',
@@ -396,6 +400,12 @@
   });
 
   TTT.Telas.registrar('escritor', { aoEntrar: mostrarEscritor });
+  TTT.Telas.registrar('colecao', {
+    aoEntrar() {
+      montarColecao();
+      mostrarAba('skins', $('tela-colecao'));
+    },
+  });
 
   // ---------------- MEU TEXTO ----------------
   Object.assign(acoes, TTT.MeuTexto.acoes);
@@ -496,12 +506,14 @@
     $('esc-titulo').textContent = `NÍVEL ${n.nivel} · ${P.tituloDe(n.nivel)}`;
     barraXp($('esc-xp-barra'), n, false);
     $('esc-xp').textContent = `${n.xpNoNivel} / ${n.xpProximo} XP`;
-    const prox = P.proximoDesbloqueio(n.nivel);
-    $('esc-proximo').textContent = prox ? `PRÓXIMO: ${prox.nome} NO NÍVEL ${prox.nivel}` : 'TUDO DESBLOQUEADO!';
+    const p = progressoAtual();
+    const prox = P.proximoItem(p);
+    $('esc-proximo').textContent = prox
+      ? `PRÓXIMO: ${prox.nome} COM ${P.requisito(prox)}` : 'COLEÇÃO DOS CAPÍTULOS COMPLETA!';
 
-    const contar = (lista) => `${lista.filter((i) => i.nivel <= n.nivel).length}/${lista.length} LIBERADOS`;
-    $('btn-acessorio').innerHTML = `ACESSÓRIO: ${P.acessorio(perfil.acessorio).nome}<small>${contar(P.ACESSORIOS)}</small>`;
-    $('btn-maquina').innerHTML = `MÁQUINA: ${P.maquina(perfil.maquina).nome}<small>${contar(P.MAQUINAS)}</small>`;
+    const itens = [...P.SKINS, ...P.MAQUINAS];
+    $('btn-colecao').innerHTML =
+      `COLEÇÃO<small>${itens.filter((i) => P.liberado(i, p)).length}/${itens.length} VISUAIS</small>`;
     $('btn-biblioteca').innerHTML =
       `BIBLIOTECA<small>${TTT.Armazenamento.capitulosConcluidos().length}/${TTT.TEXTOS.length} CAPÍTULOS</small>`;
 
@@ -509,20 +521,52 @@
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     TTT.Sprites.desenharCena(ctx, canvas.width / 2, canvas.height - 4, 4, {
-      texto: P.tituloDe(n.nivel).toLowerCase(), acessorio: perfil.acessorio, maquina: perfil.maquina,
+      texto: P.tituloDe(n.nivel).toLowerCase(), skin: perfil.skin, maquina: perfil.maquina,
     });
   }
 
-  // passa para o próximo item liberado (pula os travados)
-  function trocarVisual(campo, lista) {
+  function progressoAtual() {
+    return {
+      nivel: TTT.PROGRESSAO.nivelDe(TTT.Armazenamento.perfil().xp).nivel,
+      capitulos: TTT.Armazenamento.capitulosConcluidos().length,
+    };
+  }
+
+  // COLEÇÃO: um cartão por visual; os travados aparecem em silhueta, com o requisito
+  function montarColecao() {
+    const P = TTT.PROGRESSAO;
     const perfil = TTT.Armazenamento.perfil();
-    const { nivel } = TTT.PROGRESSAO.nivelDe(perfil.xp);
-    const liberados = lista.filter((i) => i.nivel <= nivel);
-    const atual = liberados.findIndex((i) => i.id === perfil[campo]);
-    const proximo = liberados[(atual + 1) % liberados.length];
-    TTT.Armazenamento.escolherVisual({ [campo]: proximo.id });
-    mostrarEscritor();
-    $(campo === 'acessorio' ? 'btn-acessorio' : 'btn-maquina').focus();
+    const p = progressoAtual();
+    const grupos = [['skin', P.SKINS, 'colecao-skins'], ['maquina', P.MAQUINAS, 'colecao-maquinas']];
+    for (const [campo, lista, caixa] of grupos) {
+      $(caixa).innerHTML = '';
+      for (const item of lista) {
+        const livre = P.liberado(item, p);
+        const usando = perfil[campo] === item.id;
+        const btn = document.createElement('button');
+        btn.className = `btn cartao-visual${usando ? ' usando' : ''}${livre ? '' : ' cartao-oculto'}`;
+        btn.disabled = !livre;
+        Object.assign(btn.dataset, { acao: 'vestir', campo, id: item.id });
+        const tela = document.createElement('canvas');
+        tela.width = 150;
+        tela.height = 140;
+        tela.className = 'pixel';
+        const c = tela.getContext('2d');
+        TTT.Sprites.desenharCena(c, 75, 134, 3, { skin: perfil.skin, maquina: perfil.maquina, [campo]: item.id });
+        if (!livre) {
+          c.globalCompositeOperation = 'source-atop';
+          c.fillStyle = TTT.CORES.cinzaEscuro;
+          c.fillRect(0, 0, tela.width, tela.height);
+        }
+        const nome = document.createElement('span');
+        nome.textContent = livre ? item.nome : '???';
+        const estado = document.createElement('small');
+        estado.textContent = !livre ? P.requisito(item) : usando ? 'EM USO' : 'USAR';
+        btn.append(tela, nome, estado);
+        $(caixa).appendChild(btn);
+      }
+    }
+    $('colecao-contagem').textContent = `${p.capitulos}/${TTT.TEXTOS.length} CAPÍTULOS · NÍVEL ${p.nivel}`;
   }
 
   function mostrarBiblioteca() {
@@ -556,7 +600,7 @@
     $('res-subiu').hidden = !subiu;
     $('res-subiu').textContent = subiu ? `SUBIU PARA O NÍVEL ${p.depois.nivel}!` : '';
     $('res-desbloqueio').hidden = !p.desbloqueados.length;
-    $('res-desbloqueio').textContent = `DESBLOQUEADO: ${p.desbloqueados.map((d) => d.nome).join(', ')} (VEJA EM ESCRITOR)`;
+    $('res-desbloqueio').textContent = `DESBLOQUEADO: ${p.desbloqueados.map((d) => d.nome).join(', ')} (VEJA EM ESCRITOR › COLEÇÃO)`;
     $('res-ver-escritor').hidden = !p.desbloqueados.length;
     $('res-capitulos').hidden = !p.novosCapitulos;
     $('res-capitulos').textContent = `NOVOS CAPÍTULOS NA BIBLIOTECA: ${p.novosCapitulos}`;
