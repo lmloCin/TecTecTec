@@ -17,7 +17,7 @@ TTT.Bonus = {
       def.ativar(jogo);
       jogo.avisoBonus = { texto: `${def.nome} +${def.usos}`, tempo: 1.5, cor: TTT.CORES[def.cor] };
     }
-    TTT.Audio.bonus();
+    TTT.Audio.bonus(id);
     jogo.macaco?.tocar(def.cura ? 'cura' : 'bonus');
     jogo._dica?.(`bonus_${id}`); // primeira vez: explica a tecla do bônus
   },

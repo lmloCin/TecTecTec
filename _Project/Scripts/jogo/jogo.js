@@ -129,6 +129,7 @@
       this.tiposVistos = new Set();
       this.perigo = null;     // { nivel 0..1, lado: 'esq' | 'dir' | 'centro' }
       this.timerBip = 0;
+      this.timerCoracao = 0;  // batida com a vida baixa
       // relatório ao fim de cada onda (só na sobrevivência)
       this.ondas = [];          // { onda, wpm, precisao, vidaPerdida, nota } de cada onda concluída
       this.relatorio = null;    // cartão (aguardando ESPAÇO) ou faixa compacta do fim da onda
@@ -232,7 +233,7 @@
       this.usosTab--;
       this.stats.tabsUsados++;
       this.stats.acertos += ev.faltam;
-      TTT.Audio.tecla();
+      TTT.Audio.completar();
       this._fecharPalavra(ev);
       return true;
     }
@@ -269,6 +270,7 @@
 
     _errarTecla(ev) {
       if (ev.perdeuBonus) this.avisoBonus = { texto: 'BÔNUS PERDIDO', tempo: 1.2, cor: CORES.vermelho };
+      if (ev.perdeuBonus) TTT.Audio.bonusPerdido();
       this.stats.erros++;
       this._dica('erro_letra');
       this.tremor = 0.08;
@@ -303,7 +305,7 @@
           s.desarmadas++;
           s.pontos += 50;
           this.avisoBonus = { texto: 'TINTA DESARMADA +50', tempo: 1.2, cor: CORES.amarelo };
-          TTT.Audio.escudo();
+          TTT.Audio.desarmar();
         }
       } else {
         s.palavrasErradas++;
@@ -328,12 +330,12 @@
         w.curaCapitulo = this._curar(this.dif.curaCapitulo || 0);
         this.aviso = { texto: `CAPÍTULO ${ev.capitulo} CONCLUÍDO`, tempo: 1.6 };
         this.macaco.tocar('capitulo');
-        TTT.Audio.onda();
+        TTT.Audio.capitulo();
       }
 
       // o texto do jogador chegou ao fim (sem repetir): vitória
       if (ev.fimTexto) {
-        TTT.Audio.bonus();
+        TTT.Audio.vitoria();
         this.estado = 'vitoria'; // o macaco comemora antes dos resultados
         this.timerFim = 1.6;
         this.aviso = { texto: 'MANUSCRITO CONCLUÍDO!', tempo: 99 };
@@ -382,7 +384,7 @@
         a.empurrar(1);
         this._explodir(a.x, a.y, CORES.cinza, 8);
         this._morrer(a, 'camada');
-        TTT.Audio.apagar();
+        TTT.Audio.rasgar();
         return;
       }
       a.danoPendente = Math.max(0, a.danoPendente - tiro.dano);
@@ -396,7 +398,7 @@
       this.stats.pontos += a.vidaMax * 5;
       this._explodir(a.x, a.y, VISUAL[a.tipo][1], 22);
       this._morrer(a);
-      TTT.Audio.explosao();
+      TTT.Audio.morte(a.tipo);
       if (a.tipo === 'respingo') this._estourarRespingo(a);
     }
 
@@ -531,7 +533,7 @@
         vel *= mod.vel;
       }
       this.inimigos.push(new TTT.Inimigo({ x, y: -24, vel, vida, tipo, camadas: mod?.camadas || 0 }));
-      if (tipo !== 'comum') TTT.Audio.chegada(tipo);
+      TTT.Audio.chegada(tipo);
       TTT.Armazenamento.encontrarTipo(tipo); // almanaque do manual
       this._dica(`inimigo_${tipo}`);
       if (NOVO[tipo] && !this.tiposVistos.has(tipo)) {
@@ -558,7 +560,8 @@
       if (!alvo) return;
       origem.achatar(7); // coice do lançamento
       this.gotas.push(new TTT.Gota(origem.x, origem.y + origem.raio, alvo, 320 * this.dif.velProjetil, efeito));
-      TTT.Audio.disparo();
+      if (efeito === 'espelhar') TTT.Audio.lancarTraca();
+      else TTT.Audio.lancarTinta();
     }
 
     _gotaChegou(gota) {
@@ -570,7 +573,8 @@
       if (espelhar) this.pagina.espelhar(w);
       else this.pagina.corromper(w, this.dif.pavio);
       this._dica(espelhar ? 'espelhada' : 'tinta');
-      TTT.Audio.apagar();
+      if (espelhar) TTT.Audio.espelhar();
+      else TTT.Audio.corromper();
     }
 
     // ---------------- dano / derrota ----------------
@@ -599,7 +603,7 @@
       this._explodir(w._x ?? LARGURA / 2, w._y ?? PAGINA.y + 40, CORES.vermelho, 16);
       this.tremor = 0.25;
       this.avisoBonus = { texto: 'A TINTA EXPLODIU', tempo: 1.2, cor: CORES.vermelho };
-      TTT.Audio.dano();
+      TTT.Audio.explosaoTinta();
       this.macaco.tocar('dano');
       this._perderVida(this.dif.dano.tinta);
     }
@@ -639,7 +643,7 @@
       if (!passo) { this._concluirTutorial(); return; }
       t.base = { ...this.stats };
       t.tempo = 0;
-      TTT.Audio.confirmar();
+      TTT.Audio.passoTutorial();
       passo.preparar?.(this);
     }
 
@@ -849,7 +853,7 @@
       const aguardando = this.modoRelatorio === 'esperar'
         || (this.modoRelatorio === 'inteligente' && Boolean(motivo));
       this.relatorio = { ...dados, anterior, melhorWpm, motivo, aguardando, tempo: 0, carimbou: false };
-      TTT.Audio.confirmar();
+      TTT.Audio.ondaConcluida();
     }
 
     // Intensidade da música (as camadas trocam no próximo compasso):
@@ -879,8 +883,8 @@
       if (!r.carimbou && r.tempo >= 0.6) {
         r.carimbou = true; // a nota "carimba"
         TTT.Audio.carimbo();
-        if (r.nota === 'S') TTT.Audio.combo10();      // "finish"
-        else if (r.melhorWpm) TTT.Audio.bonus();
+        if (r.nota === 'S') TTT.Audio.notaS();
+        else if (r.melhorWpm) TTT.Audio.melhorWpm();
       }
     }
 
@@ -1057,11 +1061,14 @@
       this._atualizarMusica();
       if (!this.dicaAtual && this.filaDicas.length) {
         this.dicaAtual = { texto: this.filaDicas.shift(), tempo: 3.5 };
-        TTT.Audio.navegar();
+        TTT.Audio.dica();
       }
 
       if (this.estado === 'contagem') {
+        const antes = Math.ceil(this.contagem);
         this.contagem -= dt;
+        const agora = Math.ceil(this.contagem);
+        if (agora !== antes) TTT.Audio.contagem(agora);
         if (this.contagem <= 0) {
           this.estado = 'jogando';
           if (this.tutorial) this._proximoPasso();
@@ -1155,9 +1162,17 @@
         const d = Math.hypot(a.x - JOGADOR.x, a.y - JOGADOR.y);
         if (a.vivo && d < menor) { menor = d; perto = a; }
       }
+      const vidaBaixa = this.modo.temVida && this.vida > 0 && this.vida <= this.vidaMax * 0.3;
+      if (vidaBaixa && this.estado === 'jogando' && !this.relatorio?.aguardando) {
+        this.timerCoracao -= dt;
+        if (this.timerCoracao <= 0) {
+          TTT.Audio.coracao();
+          this.timerCoracao = 1.1;
+        }
+      } else this.timerCoracao = 0;
       this.macaco.atualizar(dt, {
         olhar: perto && { x: (perto.x - JOGADOR.x) / (menor || 1), y: (perto.y - JOGADOR.y) / (menor || 1) },
-        vidaBaixa: this.modo.temVida && this.vida > 0 && this.vida <= this.vidaMax * 0.3,
+        vidaBaixa,
       });
     }
 

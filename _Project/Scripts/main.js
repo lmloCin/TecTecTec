@@ -173,7 +173,7 @@
       chip.classList.remove('negado');
       void chip.offsetWidth; // reinicia a animação
       chip.classList.add('negado');
-      TTT.Audio.erro();
+      TTT.Audio.negado();
     }
   }
   $('hud-bonus').addEventListener('touchstart', usarChip, { passive: false });

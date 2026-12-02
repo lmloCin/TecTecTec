@@ -56,6 +56,7 @@ Tudo sintetizado em tempo real com WebAudio (sem arquivos de áudio), com uma pe
 
 - **Mixer**: efeitos e música em barramentos separados, com compressor no fim (nada estoura) e filtro na música (abafa na pausa e no dano).
 - **Efeitos no tom da música** (Lá menor pentatônico). Cada palavra certa é um "hitsound" cuja nota **sobe na escala com o combo**; combo 10 e 25 tocam um "finish"; perder um combo grande toca o "combo break".
+- **Um som por acontecimento**: cada borrão tem timbre próprio ao chegar e ao morrer; cada bônus, ataque e tipo de dano soa diferente; com a vida baixa, bate um coração.
 - **Tecla variada, erro consistente**: o "tic" da tecla varia um pouco de altura e volume (não cansa); erro, dano e perigo soam sempre iguais (dá para reconhecer sem olhar).
 - **Música procedural e adaptativa** (`Audio/musica.js`): menu calmo a 92 BPM; no jogo, 128 BPM com camadas que entram conforme a intensidade (pad e baixo → bumbo e chimbal → palma e arpejo com combo 10+ → melodia e pad pulsando com combo 25+ ou onda forte). As camadas trocam sempre no início do compasso.
 - **OPÇÕES**: SOM (mudo geral), MÚSICA e EFEITOS (0 a 100%).
