@@ -98,6 +98,7 @@
       this.gotas = [];
       this.particulas = [];
       this.mortes = [];          // borrões morrendo (só visual)
+      this.aneis = [];           // ondas de choque (só visual)
       this.vidaMax = this.dif.vida;   // blocos de vida (ScriptableObjects/config.js)
       this.vida = this.vidaMax;
       this.onda = 0;
@@ -121,7 +122,9 @@
       this.visual = TTT.Armazenamento.perfil(); // acessório e máquina escolhidos
       this.usosTab = 0;      // usos do AUTO-COMPLETAR (pagos pela palavra especial rosa)
       this.usosEscudo = 0;   // usos do ESCUDO (pagos pela palavra especial azul)
-      this.tremor = 0;
+      this.tremor = 0;           // 0..1; o deslocamento cresce com o quadrado
+      this.congelado = 0;        // micropausa do combate
+      this.esperaPausa = 0;      // evita micropausas em sequência
       this.flashErro = 0;
       this.aviso = null;
       this.avisoBonus = null;
@@ -133,6 +136,7 @@
       // relatório ao fim de cada onda (só na sobrevivência)
       this.ondas = [];          // { onda, wpm, precisao, vidaPerdida, nota } de cada onda concluída
       this.relatorio = null;    // cartão (aguardando ESPAÇO) ou faixa compacta do fim da onda
+      this.definirIntensidade(TTT.Armazenamento.intensidade());
       this.modoRelatorio = TTT.Armazenamento.ler('relatorioOnda', 'inteligente');
       this.inicioOnda = null;   // retrato das estatísticas no começo da onda
       this.vidaPerdidaOnda = 0;
@@ -246,6 +250,8 @@
       TTT.Audio.escudo();
       this.macaco.tocar('escudo');
       this._explodir(JOGADOR.x, JOGADOR.y, CORES.azulClaro, 26);
+      this._anel(JOGADOR.x, JOGADOR.y, 220, CORES.azulClaro);
+      this._tremer(0.35);
 
       const raio = 220;    // só empurra quem está perto
       const empurrao = 100;
@@ -273,7 +279,7 @@
       if (ev.perdeuBonus) TTT.Audio.bonusPerdido();
       this.stats.erros++;
       this._dica('erro_letra');
-      this.tremor = 0.08;
+      this._tremer(0.15);
       this.flashErro = 0.12;
       TTT.Audio.erro();
       this.macaco.tocar('erro');
@@ -295,6 +301,7 @@
         if (s.combo === 10) this._dica('combo10');
         // hitsound: a nota sobe na escala com o combo; marcos tocam o "finish"
         if (s.combo === 10 || s.combo === 25) this.macaco.tocar(`combo${s.combo}`);
+        if (s.combo === 25) this._confete(26);
         if (s.combo === 25) TTT.Audio.combo25();
         else if (s.combo === 10) TTT.Audio.combo10();
         else TTT.Audio.acerto(s.combo);
@@ -317,7 +324,7 @@
         if (this._perderVida(this.dif.dano.palavraErrada)) {
           const d = this.dif.dano.palavraErrada;
           this.avisoBonus = { texto: `PALAVRA ERRADA -${d === 0.5 ? '1/2' : d} VIDA`, tempo: 1, cor: CORES.vermelho };
-          this.tremor = Math.max(this.tremor, 0.12);
+          this._tremer(0.3);
         }
         if (ev.explodiu) this._explodirPalavra(w);
       }
@@ -330,11 +337,13 @@
         w.curaCapitulo = this._curar(this.dif.curaCapitulo || 0);
         this.aviso = { texto: `CAPÍTULO ${ev.capitulo} CONCLUÍDO`, tempo: 1.6 };
         this.macaco.tocar('capitulo');
+        this._confete(18);
         TTT.Audio.capitulo();
       }
 
       // o texto do jogador chegou ao fim (sem repetir): vitória
       if (ev.fimTexto) {
+        this._confete(60);
         TTT.Audio.vitoria();
         this.estado = 'vitoria'; // o macaco comemora antes dos resultados
         this.timerFim = 1.6;
@@ -396,7 +405,13 @@
       a.vivo = false;
       this.stats.abatidos++;
       this.stats.pontos += a.vidaMax * 5;
-      this._explodir(a.x, a.y, VISUAL[a.tipo][1], 22);
+      this._explodir(a.x, a.y, VISUAL[a.tipo][1], a.tipo === 'gotinha' ? 8 : 22, 'tinta');
+      const forte = a.tipo === 'grande' || a.tipo === 'carimbo';
+      this._tremer(forte ? 0.45 : a.tipo === 'gotinha' ? 0.1 : 0.22);
+      if (forte) {
+        this._anel(a.x, a.y, 90, CORES.branco);
+        this._micropausa(0.06);
+      }
       this._morrer(a);
       TTT.Audio.morte(a.tipo);
       if (a.tipo === 'respingo') this._estourarRespingo(a);
@@ -588,9 +603,10 @@
       inimigo.vivo = false;
       this._zerarCombo();
       this.stats.perdidas++;
-      this._explodir(inimigo.x, inimigo.y, CORES.vermelho, 14);
+      this._explodir(inimigo.x, inimigo.y, CORES.vermelho, 14, 'tinta');
       this._morrer(inimigo, 'comum'); // espatifa no macaco
-      this.tremor = 0.3;
+      this._tremer(0.7);
+      this._micropausa(0.08);
       TTT.Audio.dano();
       this.macaco.tocar('dano');
       this._perderVida(this.dif.dano.borrao);
@@ -601,7 +617,8 @@
       this._zerarCombo();
       this.stats.perdidas++;
       this._explodir(w._x ?? LARGURA / 2, w._y ?? PAGINA.y + 40, CORES.vermelho, 16);
-      this.tremor = 0.25;
+      this._tremer(0.6);
+      this._micropausa(0.08);
       this.avisoBonus = { texto: 'A TINTA EXPLODIU', tempo: 1.2, cor: CORES.vermelho };
       TTT.Audio.explosaoTinta();
       this.macaco.tocar('dano');
@@ -883,7 +900,7 @@
       if (!r.carimbou && r.tempo >= 0.6) {
         r.carimbou = true; // a nota "carimba"
         TTT.Audio.carimbo();
-        if (r.nota === 'S') TTT.Audio.notaS();
+        if (r.nota === 'S') { TTT.Audio.notaS(); this._confete(30); }
         else if (r.melhorWpm) TTT.Audio.melhorWpm();
       }
     }
@@ -1023,8 +1040,38 @@
       TTT.Musica.queda();
     }
 
-    _explodir(x, y, cor, qtd) {
-      for (let i = 0; i < qtd; i++) this.particulas.push(new TTT.Particula(x, y, cor));
+    // ---------------- efeitos (a intensidade vem de OPÇÕES) ----------------
+    definirIntensidade(id) {
+      this.fx = TTT.INTENSIDADES.find((i) => i.id === id) || TTT.INTENSIDADES[0];
+    }
+
+    _explodir(x, y, cor, qtd, tipo) {
+      for (let i = 0; i < Math.ceil(qtd * this.fx.particulas); i++) this._particula(x, y, cor, tipo);
+    }
+
+    _particula(x, y, cor, tipo) {
+      if (this.particulas.length >= this.fx.maxParticulas) this.particulas.shift();
+      this.particulas.push(new TTT.Particula(x, y, cor, tipo));
+    }
+
+    _confete(qtd) {
+      if (!this.fx.extras) return;
+      const cores = [CORES.amarelo, CORES.rosa, CORES.azulClaro, CORES.verde, CORES.branco];
+      for (let i = 0; i < Math.ceil(qtd * this.fx.particulas); i++) {
+        this._particula(JOGADOR.x + (i % 2 ? 60 : -60), JOGADOR.y, cores[i % cores.length], 'confete');
+      }
+    }
+
+    _anel(x, y, raio, cor) {
+      if (this.fx.extras) this.aneis.push({ x, y, raio, cor, t: 0, dur: 0.35 });
+    }
+
+    _tremer(forca) { this.tremor = Math.max(this.tremor, forca); }
+
+    _micropausa(seg) {
+      if (!this.fx.micropausa || this.esperaPausa > 0) return;
+      this.congelado = seg;
+      this.esperaPausa = 0.4;
     }
 
     // ---------------- loop ----------------
@@ -1043,16 +1090,26 @@
     _atualizar(dt) {
       if (this.estado === 'pausado' || this.estado === 'fim') return;
 
+      // micropausa: o combate quase para; o relógio do WPM e a digitação seguem normais
+      const real = dt;
+      this.esperaPausa = Math.max(0, this.esperaPausa - real);
+      if (this.congelado > 0) {
+        this.congelado -= real;
+        dt *= 0.06;
+      }
+
       for (const e of this.estrelas) {
         e.y += e.v * dt;
         if (e.y > PAGINA.y) { e.y = 0; e.x = Math.random() * LARGURA; }
       }
       for (const p of this.particulas) p.atualizar(dt);
       this.particulas = this.particulas.filter((p) => p.vida > 0);
+      for (const n of this.aneis) n.t += dt;
+      this.aneis = this.aneis.filter((n) => n.t < n.dur);
       for (const m of this.mortes) m.t += dt;
       this.mortes = this.mortes.filter((m) => m.t < m.dur);
-      this.tremor = Math.max(0, this.tremor - dt);
-      this._animarMacaco(dt);
+      this.tremor = Math.max(0, this.tremor - real * 1.8);
+      this._animarMacaco(real);
       this.flashErro = Math.max(0, this.flashErro - dt);
       if (this.aviso && (this.aviso.tempo -= dt) <= 0) this.aviso = null;
       if (this.avisoBonus && (this.avisoBonus.tempo -= dt) <= 0) this.avisoBonus = null;
@@ -1086,7 +1143,7 @@
       // ---- jogando ----
       // relatório da onda na tela: tudo congela (inclusive o relógio do WPM) até o ESPAÇO
       if (this.relatorio?.aguardando) return;
-      this.stats.tempo += dt;
+      this.stats.tempo += real;
 
       if (this.tutorial) {
         // 1ª partida: as ondas esperam o tutorial; o passo atual cria o borrão
@@ -1137,7 +1194,7 @@
         const w = g.palavra;
         const destino = w._x != null ? { x: w._x, y: w._y } : { x: LARGURA / 2, y: PAGINA.y + 40 };
         if (g.atualizar(dt, destino)) this._gotaChegou(g);
-        else if (g.efeito !== 'espelhar' && Math.random() < 0.3) this.particulas.push(new TTT.Particula(g.x, g.y, CORES.roxo));
+        else if (g.efeito !== 'espelhar' && Math.random() < 0.3 * this.fx.particulas) this._particula(g.x, g.y, CORES.roxo, 'tinta');
       }
 
       for (const w of this.pagina.atualizar(dt)) {
@@ -1173,6 +1230,7 @@
       this.macaco.atualizar(dt, {
         olhar: perto && { x: (perto.x - JOGADOR.x) / (menor || 1), y: (perto.y - JOGADOR.y) / (menor || 1) },
         vidaBaixa,
+        tremor: this.fx.tremor,
       });
     }
 
@@ -1210,7 +1268,11 @@
       c.fillStyle = CORES.fundo;
       c.fillRect(0, 0, LARGURA, ALTURA);
 
-      if (this.tremor > 0) c.translate(Math.round(Math.random() * 8 - 4), Math.round(Math.random() * 8 - 4));
+      // o tremor mexe só no combate: a página do texto fica parada
+      const forca = this.tremor * this.tremor * 14 * this.fx.tremor;
+      const tremeX = Math.round((Math.random() * 2 - 1) * forca);
+      const tremeY = Math.round((Math.random() * 2 - 1) * forca);
+      c.translate(tremeX, tremeY);
 
       for (const e of this.estrelas) {
         c.fillStyle = e.t > 2 ? CORES.cinzaEscuro : CORES.azul;
@@ -1228,6 +1290,16 @@
         });
       }
 
+      for (const n of this.aneis) {
+        const p = n.t / n.dur;
+        c.strokeStyle = n.cor;
+        c.lineWidth = Math.max(1, 8 * (1 - p));
+        c.beginPath();
+        c.arc(n.x, n.y, n.raio * (1 - (1 - p) ** 3), 0, Math.PI * 2);
+        c.stroke();
+      }
+
+      c.translate(-tremeX, -tremeY);
       this.pagina.desenhar(c, PAGINA, this.tamPagina, this.estado !== 'pausado');
       if (this.estado === 'jogando' || this.estado === 'pausado') {
         this._desenharPerigo(c, t);
@@ -1260,6 +1332,13 @@
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       for (const tiro of this.tiros) {
+        if (this.fx.extras) tiro.rastro.forEach(([x, y], i) => { // rastro que afina
+          const l = 2 + i;
+          c.fillStyle = i < 3 ? CORES.laranja : CORES.amarelo;
+          c.globalAlpha = 0.15 + i * 0.07;
+          c.fillRect(Math.round(x - l / 2), Math.round(y - l / 2), l, l);
+        });
+        c.globalAlpha = 1;
         c.fillStyle = CORES.preto;
         c.fillText(tiro.palavra, tiro.x + 2, tiro.y + 2);
         c.fillStyle = CORES.amarelo;
@@ -1282,9 +1361,17 @@
       }
 
       for (const p of this.particulas) {
+        // encolhe no fim; sobre o texto fica quase transparente
+        const resta = Math.min(1, p.vida / (p.vidaMax * 0.4));
+        let l = Math.max(2, p.tam * resta);
+        let a = l;
+        if (p.tipo === 'tinta') a += Math.min(8, Math.abs(p.vy) / 45);
+        else if (p.tipo === 'confete') l = Math.max(1, l * Math.abs(Math.cos(p.giro)));
+        c.globalAlpha = p.y > PAGINA.y ? 0.3 : 1;
         c.fillStyle = p.cor;
-        c.fillRect(Math.round(p.x / 2) * 2, Math.round(p.y / 2) * 2, p.tam, p.tam);
+        c.fillRect(Math.round(p.x / 2) * 2, Math.round(p.y / 2) * 2, Math.round(l), Math.round(a));
       }
+      c.globalAlpha = 1;
       c.restore();
 
       if (this.flashErro > 0) {

@@ -153,8 +153,14 @@ TTT.Armazenamento = (() => {
     if (!lista.includes(tipo)) gravar('tiposVistos', [...lista, tipo]);
   }
 
+  // efeitos visuais; sem escolha, respeita o "reduzir movimento" do sistema
+  function intensidade() {
+    const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    return ler('intensidade', reduzir ? 'reduzida' : 'normal');
+  }
+
   return {
-    ler, gravar, recorde, registrarPontuacao, maiorRecorde, apagarRecordes,
+    ler, gravar, intensidade, recorde, registrarPontuacao, maiorRecorde, apagarRecordes,
     perfil, escolherVisual, historico, capitulosConcluidos, registrarPartida, apagarProgresso,
     textosProprios, salvarTextoProprio, apagarTextoProprio, MAX_TEXTOS,
     dicaVista, marcarDica, reverDicas, dicasLigadas, tiposEncontrados, encontrarTipo,

@@ -73,7 +73,7 @@
     }
 
     // ---------------- quadro ----------------
-    // contexto: { olhar: { x, y } de -1 a 1 (ou null), vidaBaixa }
+    // contexto: { olhar: { x, y } de -1 a 1 (ou null), vidaBaixa, tremor (multiplicador) }
     atualizar(dt, contexto = {}) {
       this.tempo += dt;
       this.vidaBaixa = !!contexto.vidaBaixa;
@@ -106,7 +106,7 @@
       this.rolo.atualizar(dt);
 
       const resta = a?.tremer ? 1 - this.tempoAnim / a.dur : 0;
-      this.tremor = Math.max(resta * (a?.tremer || 0), this.vidaBaixa ? 0.15 : 0);
+      this.tremor = Math.max(resta * (a?.tremer || 0), this.vidaBaixa ? 0.15 : 0) * (contexto.tremor ?? 1);
 
       // olhar e piscadas
       this.olhar.x.alvo = contexto.olhar?.x || 0;

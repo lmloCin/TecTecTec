@@ -123,10 +123,15 @@
       this.palavra = palavra;
       this.dano = dano;
       this.vivo = true;
+      this.rastro = [];  // últimas posições
+      this.idade = 0;
     }
 
     // retorna true quando chega no alvo
     atualizar(dt) {
+      this.idade += dt;
+      this.rastro.push([this.x, this.y]);
+      if (this.rastro.length > 7) this.rastro.shift();
       const dx = this.alvo.x - this.x;
       const dy = this.alvo.y - this.y;
       const dist = Math.hypot(dx, dy);
@@ -171,7 +176,8 @@
   }
 
   class Particula {
-    constructor(x, y, cor) {
+    // tipo: 'bloco' | 'tinta' (estica com a velocidade) | 'confete' (cai girando)
+    constructor(x, y, cor, tipo = 'bloco') {
       const angulo = Math.random() * Math.PI * 2;
       const vel = 60 + Math.random() * 220;
       this.x = x;
@@ -181,10 +187,22 @@
       this.vida = 0.4 + Math.random() * 0.5;
       this.cor = cor;
       this.tam = Math.random() < 0.5 ? 4 : 6;
+      this.tipo = tipo;
+      this.giro = Math.random() * 6;
+      if (tipo === 'confete') {
+        this.vx *= 0.7;
+        this.vy = -120 - Math.random() * 200;
+        this.vida = 1.1 + Math.random() * 0.6;
+      }
+      this.vidaMax = this.vida;
     }
 
     atualizar(dt) {
-      this.vy += 300 * dt;
+      if (this.tipo === 'confete') {
+        this.vy = Math.min(90, this.vy + 420 * dt); // papel: cai devagar
+        this.vx *= 1 - 1.5 * dt;
+        this.giro += 10 * dt;
+      } else this.vy += 300 * dt;
       this.x += this.vx * dt;
       this.y += this.vy * dt;
       this.vida -= dt;

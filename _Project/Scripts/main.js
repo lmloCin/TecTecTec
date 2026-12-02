@@ -226,6 +226,14 @@
       TTT.Armazenamento.gravar('relatorioOnda', modos[(i + dir + modos.length) % modos.length].id);
       atualizarOpcoes();
     },
+    'alternar-intensidade'(btn, dir = 1) {
+      const lista = TTT.INTENSIDADES;
+      const i = lista.findIndex((n) => n.id === TTT.Armazenamento.intensidade());
+      const novo = lista[(i + dir + lista.length) % lista.length].id;
+      TTT.Armazenamento.gravar('intensidade', novo);
+      jogo.definirIntensidade(novo); // na pausa, já vale para a partida
+      atualizarOpcoes();
+    },
     'alternar-dicas'() {
       TTT.Armazenamento.gravar('dicasLigadas', !TTT.Armazenamento.dicasLigadas());
       atualizarOpcoes();
@@ -616,7 +624,9 @@
     const id = TTT.Armazenamento.ler('relatorioOnda', 'inteligente');
     const modo = TTT.RELATORIO_ONDA.modos.find((m) => m.id === id) || TTT.RELATORIO_ONDA.modos[0];
     const t = TTT.TECLADOS[teclado];
+    const fx = TTT.INTENSIDADES.find((n) => n.id === TTT.Armazenamento.intensidade()) || TTT.INTENSIDADES[0];
     const valores = {
+      intensidade: fx.nome,
       som: TTT.Audio.ligado ? 'LIGADO' : 'DESLIGADO',
       musica: `${Math.round(TTT.Audio.volume('musica') * 100)}%`,
       efeitos: `${Math.round(TTT.Audio.volume('efeitos') * 100)}%`,
@@ -624,7 +634,7 @@
       relatorio: modo.nome,
       teclado: t.nome,
     };
-    const descricoes = { relatorio: modo.descricao, teclado: t.descricao };
+    const descricoes = { intensidade: fx.descricao, relatorio: modo.descricao, teclado: t.descricao };
     for (const el of document.querySelectorAll('[data-valor]')) el.textContent = valores[el.dataset.valor] ?? '';
     for (const el of document.querySelectorAll('[data-desc]')) el.textContent = descricoes[el.dataset.desc] ?? '';
   }

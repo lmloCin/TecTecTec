@@ -63,6 +63,16 @@ TTT.RELATORIO_ONDA = {
   ],
 };
 
+// Intensidade dos efeitos visuais (OPÇÕES › JOGO e pausa). As animações dos personagens ficam sempre.
+// tremor / particulas: multiplicadores | maxParticulas: teto na tela
+// micropausa: congela o combate por um instante nos golpes fortes (a digitação nunca para)
+// extras: rastros, confete e anéis de choque
+TTT.INTENSIDADES = [
+  { id: 'normal',    nome: 'NORMAL',    descricao: 'TREMOR, RASTROS E CONFETE', tremor: 1, particulas: 1, maxParticulas: 320, micropausa: true, extras: true },
+  { id: 'reduzida',  nome: 'REDUZIDA',  descricao: 'POUCO TREMOR E MENOS PARTÍCULAS', tremor: 0.35, particulas: 0.5, maxParticulas: 140, micropausa: false, extras: true },
+  { id: 'desligada', nome: 'DESLIGADA', descricao: 'SEM TREMOR, RASTROS NEM CONFETE', tremor: 0, particulas: 0.25, maxParticulas: 60, micropausa: false, extras: false },
+];
+
 TTT.MODOS = {
   sobrevivencia: { id: 'sobrevivencia', nome: 'SOBREVIVÊNCIA', temVida: true },
   zen:           { id: 'zen',           nome: 'ZEN',           temVida: false },

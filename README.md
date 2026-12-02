@@ -63,6 +63,12 @@ Tudo sintetizado em tempo real com WebAudio (sem arquivos de áudio), com uma pe
 
 Referências: variação contra a fadiga de repetição (A Sound Effect; SFX Engine), consistência nos sons que informam (Audiokinetic), agendamento antecipado de notas ("A tale of two clocks", web.dev).
 
+## Efeitos visuais
+
+Tremor proporcional ao golpe (só no combate: a página do texto não treme), micropausa do combate nos golpes
+fortes, rastro nos tiros, respingos de tinta, anéis de choque e confete nos marcos. Em OPÇÕES › JOGO ou na pausa,
+**EFEITOS VISUAIS** escolhe NORMAL, REDUZIDA ou DESLIGADA; sem escolha, segue o "reduzir movimento" do sistema.
+
 ## Progressão
 
 Entre partidas o macaco evolui como escritor (`ScriptableObjects/progressao.js`):
