@@ -19,13 +19,37 @@ TTT.Sprites = (() => {
     }
   }
 
-  function braco(ctx, x, y, u, levantado) {
-    const comp = levantado ? 3 * u : 5 * u;
-    ctx.fillStyle = C.marrom;
-    ctx.fillRect(x, y, 2 * u, comp);
-    ctx.fillStyle = C.pele;
-    ctx.fillRect(x, y + comp, 2 * u, u);
+  // Retângulo com as bordas arredondadas para o pixel: esticar e achatar sem frestas
+  function ret(ctx, x, y, l, a) {
+    const x0 = Math.round(x);
+    const y0 = Math.round(y);
+    ctx.fillRect(x0, y0, Math.max(1, Math.round(x + l) - x0), Math.max(1, Math.round(y + a) - y0));
   }
+
+  // Braço do ombro até a mão: dobra para fora conforme a mão sobe
+  function braco(ctx, cx, topo, u, lado, mao, ombroY) {
+    const ox = lado * 5;
+    const sobe = Math.min(1, Math.max(0, (ombroY - mao.y) / 10));
+    const qx = (ox + mao.x) / 2 + lado * 6 * sobe;
+    const qy = (ombroY + mao.y) / 2;
+    const n = Math.max(6, Math.ceil(Math.hypot(mao.x - ox, mao.y - ombroY) * 2));
+    const pontos = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const s = 1 - t;
+      pontos.push([s * s * ox + 2 * s * t * qx + t * t * mao.x, s * s * ombroY + 2 * s * t * qy + t * t * mao.y]);
+    }
+    if (sobe > 0.1) { // contorno: destaca o braço do corpo
+      ctx.fillStyle = C.marromEscuro;
+      for (const [x, y] of pontos) ret(ctx, cx + (x - 1.4) * u, topo + (y - 1.4) * u, 2.8 * u, 2.8 * u);
+    }
+    ctx.fillStyle = C.marrom;
+    for (const [x, y] of pontos) ret(ctx, cx + (x - 1) * u, topo + (y - 1) * u, 2 * u, 2 * u);
+    ctx.fillStyle = C.pele;
+    ret(ctx, cx + (mao.x - 1) * u, topo + (mao.y - 0.2) * u, 2 * u, (1 + sobe) * u);
+  }
+
+  const PARADO = new TTT.Macaco();
 
   // Layout da cena, de cima para baixo (em unidades u):
   //   macaco (14u) | rolo (2u) | corpo da máquina (10u) | papel saindo pela frente (5u)
@@ -83,32 +107,55 @@ TTT.Sprites = (() => {
   }
 
   // cx = centro horizontal, base = chão, u = tamanho do pixel
-  // opc.fase alterna os braços (animação de digitar)
+  // opc.macaco = TTT.Macaco (animado); sem ele, a cena sai parada
   // opc.texto / opc.erro / opc.cursor / opc.tamanhoFonte -> papel
   // opc.acessorio / opc.maquina -> visual escolhido (ids de TTT.PROGRESSAO)
   function desenharCena(ctx, cx, base, u, opc = {}) {
-    const fase = opc.fase || 0;
-    const topo = topoMaquina(base, u);
+    const m = opc.macaco || PARADO;
+    const chao = topoMaquina(base, u);
+    const topo = chao + Math.round(Math.max(-1, Math.min(1, m.maquina.valor)) * u);
     const x0 = cx - 15 * u;
 
     const P = TTT.PROGRESSAO;
     const maquina = P ? P.maquina(opc.maquina) : { corpo: C.cinzaEscuro, topo: C.cinza, teclas: C.branco };
     const acessorio = P ? P.acessorio(opc.acessorio) : null;
 
-    const mx = cx - 7 * u;
-    const my = topo - 16 * u;
-    desenharMatriz(ctx, MACACO.matriz, mx, my, u, MACACO.paleta);
-    if (acessorio?.matriz) {
-      desenharMatriz(ctx, acessorio.matriz, mx + acessorio.dx * u, my + acessorio.dy * u, u, acessorio.paleta);
-    }
+    // corpo: estica e achata a partir da base (atrás do rolo)
+    const { sx, sy } = m.corpo;
+    const treme = () => (Math.random() * 2 - 1) * m.tremor;
+    const tx = m.corpo.x.valor + treme();
+    const ty = m.corpo.y.valor + treme() * 0.5;
+    const px = (col, lin, l, a) => ret(ctx,
+      cx + (tx + (col - 7) * sx.valor) * u, chao + (ty - 2 + (lin - 14) * sy.valor) * u,
+      l * sx.valor * u, a * sy.valor * u);
+    const pixels = (s, dx, dy) => s.matriz.forEach((linha, l) => {
+      for (let col = 0; col < linha.length; col++) {
+        const cor = s.paleta[linha[col]];
+        if (!cor) continue;
+        ctx.fillStyle = cor;
+        px(dx + col, dy + l, 1, 1);
+      }
+    });
+    const tracos = (lista, dx, dy) => {
+      for (const [x, y, l, a, cor] of lista) {
+        ctx.fillStyle = MACACO.paleta[cor];
+        px(x + dx, y + dy, l, a);
+      }
+    };
+    pixels(MACACO, 0, 0);
+    const abertos = m.olhos === 'abertos';
+    tracos(MACACO.olhos[m.olhos], abertos ? m.olhar.x.valor * 0.5 : 0, abertos ? m.olhar.y.valor * 0.4 : 0);
+    tracos(MACACO.bocas[m.boca], 0, 0);
+    if (acessorio?.matriz) pixels(acessorio, acessorio.dx, acessorio.dy);
     desenharPapel(ctx, cx, base, u, opc);
 
     // rolo + botões laterais
     ctx.fillStyle = C.preto;
-    ctx.fillRect(x0 - 2 * u, topo - 2 * u, 34 * u, 2 * u);
+    const rx = x0 + Math.round(m.rolo.valor * u); // o carro anda enquanto digita
+    ctx.fillRect(rx - 2 * u, topo - 2 * u, 34 * u, 2 * u);
     ctx.fillStyle = C.cinza;
-    ctx.fillRect(x0 - 4 * u, topo - 2 * u, 2 * u, 2 * u);
-    ctx.fillRect(x0 + 32 * u, topo - 2 * u, 2 * u, 2 * u);
+    ctx.fillRect(rx - 4 * u, topo - 2 * u, 2 * u, 2 * u);
+    ctx.fillRect(rx + 32 * u, topo - 2 * u, 2 * u, 2 * u);
 
     // corpo da máquina (cores do visual escolhido)
     ctx.fillStyle = maquina.corpo;
@@ -123,12 +170,23 @@ TTT.Sprites = (() => {
     for (let r = 0; r < 3; r++) {
       for (let k = 3 + r; k < 27 - r; k += 2) {
         ctx.fillStyle = cores[(k + r) % cores.length];
-        ctx.fillRect(x0 + k * u, topo + (3 + r * 2) * u, u, u);
+        const afunda = m.teclaAtiva?.r === r && m.teclaAtiva.k === k ? Math.ceil(u / 2) : 0;
+        ctx.fillRect(x0 + k * u, topo + (3 + r * 2) * u + afunda, u, u - afunda);
       }
     }
 
-    braco(ctx, cx - 6 * u, topo - 3 * u, u, fase === 0);
-    braco(ctx, cx + 4 * u, topo - 3 * u, u, fase === 1);
+    m.maos.forEach((mao, i) => braco(ctx, cx + tx * u, topo, u, i ? 1 : -1,
+      { x: mao.x.valor, y: mao.y.valor }, -4 + ty * 0.5));
+
+    for (const f of m.faiscas) {
+      ctx.fillStyle = C[f.cor];
+      ret(ctx, cx + f.x * u, topo + f.y * u, u, u);
+    }
+    ctx.fillStyle = C.branco;
+    for (const f of m.folhas) {
+      const l = (0.6 + Math.abs(Math.cos(f.giro)) * 3) * u; // gira de lado
+      ret(ctx, cx + f.x * u - l / 2, topo + f.y * u, l, 4 * u);
+    }
   }
 
   return { desenharCena, desenharMatriz, geometria };

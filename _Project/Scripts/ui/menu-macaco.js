@@ -14,7 +14,7 @@ TTT.MenuMacaco = (() => {
   let raf = null;
   let ultimo = 0;
   let acumulado = 0;
-  let fase = 0;
+  const macaco = new TTT.Macaco();
   let texto = '';
   let letras = [];
   let visual = {}; // acessório e máquina escolhidos (lidos ao abrir o menu)
@@ -26,8 +26,9 @@ TTT.MenuMacaco = (() => {
 
     if (acumulado > 0.16) {
       acumulado = 0;
-      fase ^= 1;
       const ch = TTT.Texto.sortear(ALFABETO);
+      if (ch === ' ') macaco.palavra();
+      else macaco.teclar();
       texto = (texto + ch).slice(-12);
       if (ch !== ' ') {
         letras.push({ ch, x: CX + (Math.random() * 80 - 40), y: PAPEL_Y, vy: -30 - Math.random() * 30, vida: 1.6 });
@@ -35,6 +36,8 @@ TTT.MenuMacaco = (() => {
     }
     for (const l of letras) { l.y += l.vy * dt; l.vida -= dt; }
     letras = letras.filter((l) => l.vida > 0);
+
+    macaco.atualizar(dt, { olhar: { x: Math.sin(t / 1400), y: 0.4 } });
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.font = `8px ${TTT.FONTE}`;
@@ -47,7 +50,7 @@ TTT.MenuMacaco = (() => {
     }
     ctx.globalAlpha = 1;
     const cursor = Math.floor(t / 400) % 2 === 0;
-    TTT.Sprites.desenharCena(ctx, CX, BASE, U, { fase, texto, cursor, ...visual });
+    TTT.Sprites.desenharCena(ctx, CX, BASE, U, { macaco, texto, cursor, ...visual });
 
     raf = requestAnimationFrame(quadro);
   }

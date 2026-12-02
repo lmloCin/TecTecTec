@@ -7,6 +7,7 @@
 //
 // Estados: 'contagem' -> 'jogando' <-> 'pausado'
 //                         'jogando' -> 'derrota' -> 'fim'
+//                         'jogando' -> 'vitoria' -> 'fim' (texto próprio concluído)
 //                         (qualquer) -> 'fim' via encerrar()
 // =========================================================
 (() => {
@@ -133,7 +134,7 @@
       this.flashErro = 0;
       this.aviso = null;
       this.avisoBonus = null;
-      this.bracoFase = 0;
+      this.macaco = new TTT.Macaco();
       this.tiposVistos = new Set();
       this.perigo = null;     // { nivel 0..1, lado: 'esq' | 'dir' | 'centro' }
       this.timerBip = 0;
@@ -196,12 +197,11 @@
 
       if (ev.tipo === 'acerto') {
         this.stats.acertos++;
-        this.bracoFase ^= 1;
+        this.macaco.teclar();
         TTT.Audio.tecla();
       } else if (ev.tipo === 'erro') {
         this._errarTecla(ev);
       } else {
-        this.bracoFase ^= 1;
         this._fecharPalavra(ev);
       }
     }
@@ -228,7 +228,7 @@
           }
         }
       }
-      this.bracoFase ^= 1;
+      this.macaco.teclar();
       TTT.Audio.apagar();
     }
 
@@ -252,6 +252,7 @@
       if (this.estado !== 'jogando' || this.relatorio?.aguardando || this.usosEscudo <= 0) return false;
       this.usosEscudo--;
       TTT.Audio.escudo();
+      this.macaco.tocar('escudo');
       this._explodir(JOGADOR.x, JOGADOR.y, CORES.azulClaro, 26);
 
       const raio = 220;    // só empurra quem está perto
@@ -282,6 +283,7 @@
       this.tremor = 0.08;
       this.flashErro = 0.12;
       TTT.Audio.erro();
+      this.macaco.tocar('erro');
       this._perderVida(this.dif.dano.tecla);
     }
 
@@ -289,6 +291,7 @@
     _fecharPalavra(ev) {
       const s = this.stats;
       const w = ev.palavra;
+      this.macaco.palavra();
       this.manuscrito.push(w.digitado);
 
       if (ev.ok) {
@@ -298,6 +301,7 @@
         s.maiorCombo = Math.max(s.maiorCombo, s.combo);
         if (s.combo === 10) this._dica('combo10');
         // hitsound: a nota sobe na escala com o combo; marcos tocam o "finish"
+        if (s.combo === 10 || s.combo === 25) this.macaco.tocar(`combo${s.combo}`);
         if (s.combo === 25) TTT.Audio.combo25();
         else if (s.combo === 10) TTT.Audio.combo10();
         else TTT.Audio.acerto(s.combo);
@@ -315,6 +319,7 @@
         this._dica('palavra_errada');
         this._zerarCombo();
         TTT.Audio.palavraErrada();
+        this.macaco.tocar('palavraErrada');
         // fechar a palavra errada custa vida (corrigir antes do espaço não custa)
         if (this._perderVida(this.dif.dano.palavraErrada)) {
           const d = this.dif.dano.palavraErrada;
@@ -331,13 +336,17 @@
         // concluir um capítulo cura um pouco (guardado na palavra: o Backspace pode desfazer)
         w.curaCapitulo = this._curar(this.dif.curaCapitulo || 0);
         this.aviso = { texto: `CAPÍTULO ${ev.capitulo} CONCLUÍDO`, tempo: 1.6 };
+        this.macaco.tocar('capitulo');
         TTT.Audio.onda();
       }
 
       // o texto do jogador chegou ao fim (sem repetir): vitória
       if (ev.fimTexto) {
         TTT.Audio.bonus();
-        this.encerrar('concluiu');
+        this.estado = 'vitoria'; // o macaco comemora antes dos resultados
+        this.timerFim = 1.6;
+        this.aviso = { texto: 'MANUSCRITO CONCLUÍDO!', tempo: 99 };
+        this.macaco.tocar('vitoria');
       }
     }
 
@@ -578,6 +587,7 @@
       this._explodir(inimigo.x, inimigo.y, CORES.vermelho, 14);
       this.tremor = 0.3;
       TTT.Audio.dano();
+      this.macaco.tocar('dano');
       this._perderVida(this.dif.dano.borrao);
     }
 
@@ -589,6 +599,7 @@
       this.tremor = 0.25;
       this.avisoBonus = { texto: 'A TINTA EXPLODIU', tempo: 1.2, cor: CORES.vermelho };
       TTT.Audio.dano();
+      this.macaco.tocar('dano');
       this._perderVida(this.dif.dano.tinta);
     }
 
@@ -999,9 +1010,10 @@
       if (this.vida > 0 || this.estado !== 'jogando') return;
       this.vida = 0;
       this.estado = 'derrota';
-      this.timerDerrota = 1.8;
+      this.timerFim = 1.8;
       this.aviso = { texto: 'FIM DE JOGO', tempo: 99 };
-      this._explodir(JOGADOR.x, JOGADOR.y, CORES.marrom, 40);
+      this.macaco.tocar('derrota');
+      this._explodir(JOGADOR.x, JOGADOR.y, CORES.marrom, 12);
       TTT.Audio.derrota();
       TTT.Musica.queda();
     }
@@ -1033,6 +1045,7 @@
       for (const p of this.particulas) p.atualizar(dt);
       this.particulas = this.particulas.filter((p) => p.vida > 0);
       this.tremor = Math.max(0, this.tremor - dt);
+      this._animarMacaco(dt);
       this.flashErro = Math.max(0, this.flashErro - dt);
       if (this.aviso && (this.aviso.tempo -= dt) <= 0) this.aviso = null;
       if (this.avisoBonus && (this.avisoBonus.tempo -= dt) <= 0) this.avisoBonus = null;
@@ -1054,9 +1067,9 @@
         return;
       }
 
-      if (this.estado === 'derrota') {
-        this.timerDerrota -= dt;
-        if (this.timerDerrota <= 0) this.encerrar('derrota');
+      if (this.estado === 'derrota' || this.estado === 'vitoria') {
+        this.timerFim -= dt;
+        if (this.timerFim <= 0) this.encerrar(this.estado === 'vitoria' ? 'concluiu' : 'derrota');
         return;
       }
 
@@ -1129,6 +1142,20 @@
       this._atualizarContexto(dt);
     }
 
+    // O macaco olha para o borrão mais próximo; com pouca vida, sua e treme
+    _animarMacaco(dt) {
+      let perto = null;
+      let menor = Infinity;
+      for (const a of this.inimigos) {
+        const d = Math.hypot(a.x - JOGADOR.x, a.y - JOGADOR.y);
+        if (a.vivo && d < menor) { menor = d; perto = a; }
+      }
+      this.macaco.atualizar(dt, {
+        olhar: perto && { x: (perto.x - JOGADOR.x) / (menor || 1), y: (perto.y - JOGADOR.y) / (menor || 1) },
+        vidaBaixa: this.modo.temVida && this.vida > 0 && this.vida <= this.vidaMax * 0.3,
+      });
+    }
+
     // Leva a informação dos inimigos para perto do texto: o próximo alvo
     // (etiqueta acima da palavra atual) e o perigo (moldura pulsante + bip).
     _atualizarContexto(dt) {
@@ -1174,9 +1201,9 @@
       for (const a of this.inimigos) this._desenharInimigo(c, a, t);
       if (this.estado === 'jogando' && this.alvoAtual?.vivo) this._desenharMira(c, this.alvoAtual, t);
 
-      if (this.estado !== 'derrota' && this.estado !== 'fim') {
+      if (this.estado !== 'fim') {
         TTT.Sprites.desenharCena(c, LARGURA / 2, BASE_CENA, ESCALA, {
-          fase: this.bracoFase, texto: '', acessorio: this.visual.acessorio, maquina: this.visual.maquina,
+          macaco: this.macaco, texto: '', acessorio: this.visual.acessorio, maquina: this.visual.maquina,
         });
       }
 

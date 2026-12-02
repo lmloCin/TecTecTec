@@ -101,7 +101,8 @@ A regra é: **pastas de assets descrevem o jogo; `Scripts/` executa.**
 index.html                  ponto de entrada: todas as telas (<section class="tela">)
 servidor.js                 servidor estático de desenvolvimento
 _Project/
-  Animations/               (vazia) animações em arquivo, se surgirem
+  Animations/
+    macaco.js               poses do macaco (dano, combo, bônus, derrota...)
   Audio/
     efeitos.js              efeitos sonoros (hitsounds no tom da música, combo, dano...)
     musica.js               música procedural adaptativa (sequenciador + camadas por intensidade)
@@ -125,9 +126,11 @@ _Project/
       audio.js              sintetizador WebAudio
       armazenamento.js      recordes, preferências e progresso (localStorage)
       texto.js              utilitários (normalizar acentos, formatar tempo)
+      mola.js               transições suaves (mola)
     jogo/
       jogo.js               loop, ondas, combate, pontuação e render
       pagina.js             texto corrido estilo monkeytype (digitação, cursor, palavras especiais)
+      macaco.js             anima o macaco (mãos, corpo, rosto, máquina) com molas
       sprites.js            desenha a cena (macaco, máquina, papel)
       bonus.js              ativa, conta o tempo e expira bônus
     ui/
