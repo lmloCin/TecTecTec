@@ -308,6 +308,7 @@
         s.pontos += Math.round(w.texto.length * 10 * (1 + Math.min(s.combo, 50) * 0.1));
         this._disparar(w.texto, Math.round(w.texto.replace(/[.,]/g, '').length * multiplicador(s.combo)));
         if (this.pagina.bonusAtivo(w)) TTT.Bonus.ativar(this, w.bonus); // paga o bônus da palavra especial
+        else if (this.pagina.respiro) this._bonusDoRespiro();
         if (ev.desarmou) {
           s.desarmadas++;
           s.pontos += 50;
@@ -415,6 +416,16 @@
       this._morrer(a);
       TTT.Audio.morte(a.tipo);
       if (a.tipo === 'respingo') this._estourarRespingo(a);
+    }
+
+    // Respiro entre ondas (sem borrões): toda palavra certa paga um bônus sorteado
+    _bonusDoRespiro() {
+      const tipos = Object.keys(TTT.BONUS).filter((id) => {
+        const def = TTT.BONUS[id];
+        if (def.cura && (!this.modo.temVida || this.vida >= this.vidaMax)) return false;
+        return Boolean(def.usos || def.instantaneo);
+      });
+      if (tipos.length) TTT.Bonus.ativar(this, TTT.Texto.sortear(tipos));
     }
 
     // animação de morte; o inimigo já não existe para o jogo
@@ -1208,6 +1219,7 @@
       // corretivo vivo: névoa na página (só a palavra atual e a próxima aparecem)
       this.pagina.nevoa = this.inimigos.some((a) => a.tipo === 'corretivo');
       this.pagina.vidaCheia = this.vida >= this.vidaMax;
+      this.pagina.respiro = this.respiro !== null && !this.tutorial;
       this._atualizarContexto(dt);
     }
 

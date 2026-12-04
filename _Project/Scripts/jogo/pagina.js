@@ -53,6 +53,7 @@
       this.ordem = [];
       this.ultimaTecla = 0;
       this.nevoa = false;
+      this.respiro = false;  // o Jogo liga entre as ondas: toda palavra certa paga um bônus
       this.vidaCheia = true; // o Jogo atualiza (começa cheia): com a vida cheia, o bônus de vida fica inativo
       this.alvo = null;   // próximo alvo do tiro (o Jogo preenche): etiqueta acima da palavra atual
       this._abastecer();
@@ -375,6 +376,10 @@
     _desenharPalavra(c, w, x0, y, cw, tamFonte, agora, oculta) {
       let corPendente = COR_PENDENTE;
       if (this.bonusAtivo(w)) corPendente = COR_BONUS[w.bonus];
+      else if (this.respiro && w.status === 'pendente') { // respiro: as cores dos bônus se revezam
+        const cores = Object.values(COR_BONUS);
+        corPendente = cores[(Math.floor(agora / 220) + w._col) % cores.length];
+      }
       if (w.corrompida) {
         // pisca mais rápido quando o pavio está acabando
         const urgencia = w.corrompida.pavio / w.corrompida.max;
