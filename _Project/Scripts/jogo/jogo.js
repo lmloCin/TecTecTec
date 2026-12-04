@@ -740,18 +740,26 @@
       if (!passo) return;
       const area = tu.espera > 0 ? null : this._areaDestaque(passo.alvo);
 
-      // película com recorte (4 retângulos em volta da área iluminada)
+      // película com recorte (4 retângulos em volta da área iluminada).
+      // Só cobre o combate: a página do texto fica sempre legível (o jogador precisa ver o que digitar)
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, LARGURA, PAGINA.y);
+      c.clip();
       c.fillStyle = 'rgba(0, 0, 0, 0.6)';
       if (area) {
         c.fillRect(0, 0, LARGURA, area.y);
         c.fillRect(0, area.y + area.h, LARGURA, ALTURA - area.y - area.h);
         c.fillRect(0, area.y, area.x, area.h);
         c.fillRect(area.x + area.w, area.y, LARGURA - area.x - area.w, area.h);
+      } else {
+        c.fillRect(0, 0, LARGURA, ALTURA);
+      }
+      c.restore();
+      if (area) { // contorno do alvo (por cima da página, se o alvo for a palavra)
         c.strokeStyle = CORES.amarelo;
         c.lineWidth = 2;
         c.strokeRect(Math.round(area.x) + 1, Math.round(area.y) + 1, Math.round(area.w) - 2, Math.round(area.h) - 2);
-      } else {
-        c.fillRect(0, 0, LARGURA, ALTURA);
       }
 
       // texto quebrado em linhas; o trecho "destaque" fica amarelo
