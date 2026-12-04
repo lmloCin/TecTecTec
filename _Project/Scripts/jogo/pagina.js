@@ -6,6 +6,7 @@
 //  - letras além do fim da palavra viram "extras" vermelhas;
 //  - Backspace corrige a palavra atual; vazia, volta para a anterior se ela ficou errada;
 //  - Espaço fecha a palavra: certa (dispara) ou errada (pula, sem tiro).
+//  - Ponto ou vírgula no fim da palavra entram sozinhos ao digitar a última letra.
 //
 // Palavras especiais:
 //  - bonus: colorida; fechada sem nenhum erro paga o bônus.
@@ -130,12 +131,20 @@
         if (!w.digitado) return null; // espaço no começo da palavra não faz nada
         return this._fechar();
       }
+      // pontuação final já preenchida sozinha: digitar o ponto ou a vírgula de novo não conta
+      if (w.digitado === w.texto && /[.,]$/.test(w.texto) && (ch === '.' || ch === ',')) return null;
       if (w.digitado.length >= w.texto.length + MAX_EXTRAS) return null;
 
       const i = w.digitado.length;
       const certo = i < w.texto.length && w.texto[i] === ch;
       w.digitado += ch;
-      if (certo) return { tipo: 'acerto', palavra: w };
+      if (certo) {
+        // só falta a pontuação final ("." ou ","): entra sozinha
+        if (/^[.,]+$/.test(w.texto.slice(w.digitado.length)) && w.digitado === w.texto.slice(0, w.digitado.length)) {
+          w.digitado = w.texto;
+        }
+        return { tipo: 'acerto', palavra: w };
+      }
 
       const perdeuBonus = this.bonusAtivo(w);
       w.bonus = null;
