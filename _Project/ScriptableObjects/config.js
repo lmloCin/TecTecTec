@@ -153,7 +153,7 @@ TTT.DIFICULDADES = {
     maxNaTela: { base: 4, porOnda: 0.5, teto: 9 },
     respiro: 3,
     inimigos: {
-      traca:     { onda: 2, peso: 5 },
+      traca:     { onda: 2, peso: 8 },
       respingo:  { onda: 2, peso: 3 },
       atirador:  { onda: 3, peso: 3, max: 3 },
       grande:    { onda: 4, peso: 2 },
@@ -175,7 +175,7 @@ TTT.DIFICULDADES = {
     maxNaTela: { base: 5, porOnda: 0.6, teto: 11 },
     respiro: 2.5,
     inimigos: {
-      traca:     { onda: 1, peso: 6 },
+      traca:     { onda: 1, peso: 10 },
       respingo:  { onda: 1, peso: 4 },
       atirador:  { onda: 2, peso: 4, max: 4 },
       grande:    { onda: 3, peso: 2 },
