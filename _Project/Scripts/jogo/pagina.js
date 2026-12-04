@@ -197,10 +197,10 @@
       return w.status === 'pendente' && !w.bonus && !w.corrompida && !w.espelhada;
     }
 
-    // uma palavra livre um pouco à frente do cursor (alvo de gota ou traça)
+    // uma palavra livre entre as 3 seguintes ao cursor (alvo de gota ou traça)
     alvoCorrupcao() {
       const candidatas = [];
-      for (let i = this.atual + 2; i <= this.atual + 8 && i < this.palavras.length; i++) {
+      for (let i = this.atual + 1; i <= this.atual + 3 && i < this.palavras.length; i++) {
         const w = this.palavras[i];
         if (this._livre(w) && w.texto.length >= 3) candidatas.push(w);
       }

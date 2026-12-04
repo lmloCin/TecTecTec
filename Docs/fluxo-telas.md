@@ -122,7 +122,7 @@ TELA DE JOGO                         RESULTADOS
 | Tiro | Palavra fechada certa dispara contra o borrão mais perto do macaco. Dano = letras × multiplicador do combo (×1,5 com 10, ×2 com 25) |
 | Palavra errada | Fechada com erro: não atira, zera o combo e fica sublinhada em vermelho |
 | Borrões | Inimigos sem texto, com vida (barrinha). Descem até o macaco; cada tiro os empurra para trás |
-| Atiradores | Borrões vermelhos jogam uma gota de tinta numa palavra um pouco à frente do cursor. Ela pisca e ganha um pavio: digitar certo desarma (+50); errar ou deixar o pavio acabar explode |
+| Atiradores | Borrões vermelhos jogam uma gota de tinta numa palavra entre as 3 seguintes ao cursor. Ela pisca e ganha um pavio: digitar certo desarma (+50); errar ou deixar o pavio acabar explode |
 | Respingo | Borrão verde: ao morrer, estoura em 3 gotinhas rápidas (vida 2) |
 | Carimbo | Borrão cinza quadrado com 3 camadas: cada tiro tira uma camada (qualquer dano), depois a vida cai |
 | Traça | Borrão marrom com antenas: lança traças que espelham uma palavra à frente; digita-se como está escrito. O escudo desfaz |

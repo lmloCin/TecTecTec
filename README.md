@@ -10,7 +10,7 @@ acaba escrevendo qualquer texto. Aqui o macaco é você, e ele não tem tempo in
 - O texto inteiro aparece na página (3 linhas) e é digitado em sequência. O espaço passa para a próxima palavra.
 - Cada palavra certa vira um tiro contra os borrões de tinta que descem até o macaco. O dano é igual ao número de letras, e o combo multiplica esse valor (×1,5 com 10 palavras, ×2 com 25).
 - Letra errada fica vermelha, e o Backspace corrige. Uma palavra fechada com erro não atira e zera o combo, mas dá para voltar nela com Backspace e corrigir.
-- Borrões vermelhos (atiradores) jogam tinta no texto. A palavra atingida ganha um pavio: se for digitada certa a tempo, é desarmada; se não, explode e tira vida.
+- Borrões vermelhos (atiradores) jogam tinta no texto (sempre numa das 3 palavras seguintes). A palavra atingida ganha um pavio: se for digitada certa a tempo, é desarmada; se não, explode e tira vida.
 - Cada onda tem um orçamento de pontos que compra os borrões (o carimbo é o mais caro e raro). A cada 4 ondas vem uma onda forte, seguida de uma mais leve; entre as ondas há alguns segundos de respiro, e um tipo novo sempre aparece sozinho primeiro. A traça surge logo na onda 2 (na onda 1 no difícil).
 - Borrões especiais aparecem com as ondas:
 - Respingo (verde): ao morrer, estoura em 3 gotinhas rápidas.
